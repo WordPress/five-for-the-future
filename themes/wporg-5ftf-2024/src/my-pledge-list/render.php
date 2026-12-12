@@ -38,7 +38,8 @@ $contributor_publish_posts = get_posts( array(
 ) );
 
 $has_contributions = $contributor_pending_posts || $contributor_publish_posts;
-$has_profile_data  = $profile_data['hours_per_week'] && $profile_data['team_names'];
+$missing_hours     = empty( $profile_data['hours_per_week'] );
+$missing_teams     = empty( $profile_data['team_names'] );
 
 ?>
 <div
@@ -59,7 +60,7 @@ $has_profile_data  = $profile_data['hours_per_week'] && $profile_data['team_name
 			<div class="my-pledges__list">
 				<?php
 				foreach ( $contributor_publish_posts as $contributor_post ) {
-					render_single_pledge( $contributor_post, $has_profile_data );
+					render_single_pledge( $contributor_post );
 				}
 				?>
 			</div>
@@ -72,18 +73,26 @@ $has_profile_data  = $profile_data['hours_per_week'] && $profile_data['team_name
 
 			<div class="my-pledges__list is-pending-list">
 				<?php
-				if ( ! $has_profile_data ) {
+				if ( $missing_hours || $missing_teams ) {
+					if ( $missing_hours && $missing_teams ) {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the hours per week and the teams</a> you contribute to on your profile.', 'wporg-5ftf' );
+					} elseif ( $missing_hours ) {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the hours per week</a> you contribute on your profile.', 'wporg-5ftf' );
+					} else {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the teams</a> you contribute to on your profile.', 'wporg-5ftf' );
+					}
+
 					render_notice(
-						'warning',
-						sprintf(
-							__( 'You need to <a href="%s">update your profile</a> before joining an organization.', 'wporg-5ftf' ),
-							'https://profiles.wordpress.org/me/profile/edit/group/5/'
-						)
+						'info',
+						sprintf( $profile_note, 'https://profiles.wordpress.org/me/profile/edit/group/5/' )
 					);
 				}
 
 				foreach ( $contributor_pending_posts as $contributor_post ) {
-					render_single_pledge( $contributor_post, $has_profile_data );
+					render_single_pledge( $contributor_post );
 				}
 				?>
 			</div>
@@ -95,7 +104,7 @@ $has_profile_data  = $profile_data['hours_per_week'] && $profile_data['team_name
 		<p>
 			<?php
 			echo wp_kses_data( sprintf(
-				__( 'You don’t currently have any sponsorships. If your employer is sponsoring part of your time to contribute to WordPress, please ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
+				__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
 				esc_url( $pledge_url )
 			) );
 			?>

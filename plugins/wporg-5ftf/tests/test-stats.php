@@ -151,4 +151,27 @@ class Test_Stats extends WP_UnitTestCase {
 		$this->assertSame( 35, $actual['company_sponsored_hours'] );
 		$this->assertSame( 56, $actual['self_sponsored_hours'] );
 	}
+
+	/**
+	 * A contributor who joins a pledge without hours or teams on their profile doesn't change the stats.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
+	 */
+	public function test_joining_without_hours_or_teams_does_not_change_stats(): void {
+		global $wpdb;
+
+		$tenup = self::$pledges['10up'];
+		$kimi  = self::$users['kimi'];
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$before = get_snapshot_data();
+
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
+		wp_update_post( array(
+			'ID'          => $contributor_ids[ $kimi->user_login ],
+			'post_status' => 'publish',
+		) );
+
+		$this->assertSame( $before, get_snapshot_data() );
+	}
 }

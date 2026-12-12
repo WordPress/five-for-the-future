@@ -148,4 +148,25 @@ class Test_XProfile extends WP_UnitTestCase {
 
 		$this->assertSame( 40, XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID )['hours'] );
 	}
+
+	/**
+	 * A contributor can join a pledge without hours or teams on their profile. They shouldn't be counted until
+	 * they add them.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\XProfile\get_aggregate_contributor_data_for_pledge
+	 */
+	public function test_contributor_without_hours_or_teams_is_not_counted(): void {
+		global $wpdb;
+
+		$tenup = self::$pledges['10up'];
+		$kimi  = self::$users['kimi'];
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$this->add_confirmed_contributors( $tenup, array( self::$users['jane'], self::$users['ashish'], $kimi ) );
+
+		$data = XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID );
+
+		$this->assertSame( 2, $data['contributors'] );
+		$this->assertSame( 75, $data['hours'] );
+	}
 }
