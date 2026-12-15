@@ -161,8 +161,16 @@ class Test_Stats extends WP_UnitTestCase {
 		global $wpdb;
 
 		$tenup = self::$pledges['10up'];
+		$jane  = self::$users['jane'];
 		$kimi  = self::$users['kimi'];
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		// The snapshot needs at least one confirmed contributor, or calculating the activity percentages divides by 0.
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login ) );
+		wp_update_post( array(
+			'ID'          => $contributor_ids[ $jane->user_login ],
+			'post_status' => 'publish',
+		) );
 
 		$before = get_snapshot_data();
 
