@@ -72,7 +72,7 @@ jobs:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: wcorg_test
         ports:
-          - 3306/tcp
+          - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
@@ -108,9 +108,6 @@ jobs:
       run: |
         composer install --prefer-dist --no-suggest --no-progress --no-ansi --no-interaction
         echo "${PWD}/mu-plugins/vendor/bin" >> $GITHUB_PATH
-
-    - name: Start mysql service
-      run: sudo /etc/init.d/mysql start
 
     - name: Install WordPress
       run: |
