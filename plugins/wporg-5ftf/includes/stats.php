@@ -216,8 +216,14 @@ function get_snapshot_data() {
 	ksort( $snapshot_data['team_company_sponsored_contributors'] );
 	ksort( $snapshot_data['team_self_sponsored_contributors'] );
 
-	$snapshot_data['self_sponsored_contributor_activity']    = round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 );
-	$snapshot_data['company_sponsored_contributor_activity'] = round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 );
+	// Either count can be 0, for example before anyone has joined a pledge.
+	$snapshot_data['self_sponsored_contributor_activity'] = $snapshot_data['self_sponsored_contributors']
+		? round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 )
+		: 0.0;
+
+	$snapshot_data['company_sponsored_contributor_activity'] = $snapshot_data['company_sponsored_contributors']
+		? round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 )
+		: 0.0;
 
 	return $snapshot_data;
 }
