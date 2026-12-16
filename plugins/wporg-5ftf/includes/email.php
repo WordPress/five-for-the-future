@@ -6,10 +6,10 @@
 namespace WordPressDotOrg\FiveForTheFuture\Email;
 
 use WordPressDotOrg\FiveForTheFuture\{ Auth, Contributor };
+use WP_Post, WP_Error;
 use function WordPressdotorg\MU_Plugins\Helpers\{ natural_language_join };
 use const WordPressDotOrg\FiveForTheFuture\PREFIX;
 use const WordPressDotOrg\FiveForTheFuture\PledgeMeta\META_PREFIX;
-use WP_Post, WP_Error;
 
 defined( 'WPINC' ) || die();
 
@@ -79,7 +79,7 @@ function send_pledge_confirmation_email( $pledge_id, $action_page_id ) {
  */
 function send_contributor_confirmation_emails( $pledge_id, $contributor_id = null ) {
 	$pledge  = get_post( $pledge_id );
-	$subject = "Confirm your {$pledge->post_title} sponsorship";
+	$subject = "Confirm your {$pledge->post_title} affiliation";
 
 	/*
 	 * Only fetch unconfirmed ones, because we might be resending confirmation emails, and we shouldn't resend to
@@ -102,19 +102,19 @@ function send_contributor_confirmation_emails( $pledge_id, $contributor_id = nul
 		 * because there's no expiration.
 		 */
 		$message =
-			"Howdy $name, {$pledge->post_title} has created a Five for the Future pledge on WordPress.org and listed you as one of the contributors that they sponsor to contribute to the WordPress open source project. You can view their pledge at:\n\n" .
+			"Howdy $name, {$pledge->post_title} has created a Five for the Future pledge on WordPress.org and listed you as one of the contributors affiliated with them. You can view their pledge at:\n\n" .
 
 			get_permalink( $pledge_id ) . "\n\n" .
 
-			"To confirm that they're sponsoring your contributions, please review your pledges at:\n\n" .
+			"To confirm your affiliation, please review your pledges at:\n\n" .
 
 			get_permalink( get_page_by_path( 'my-pledges' ) ) . "\n\n" .
 
-			"Please also update your WordPress.org profile to include the number of hours per week that you contribute, and the teams that you contribute to:\n\n" .
+			"If you'd like, you can also add the number of hours per week that you contribute, and the teams that you contribute to, on your WordPress.org profile:\n\n" .
 
 			"https://profiles.wordpress.org/me/profile/edit/group/5/\n\n" .
 
-			"If {$pledge->post_title} isn't sponsoring your contributions, then you can ignore this email, and you won't be listed on their pledge.";
+			"If you aren't affiliated with {$pledge->post_title}, then you can ignore this email, and you won't be listed on their pledge.";
 
 		send_email( $user->user_email, $subject, $message, $pledge_id );
 	}
@@ -136,7 +136,7 @@ function send_contributor_removed_email( $pledge_id, $contributor ) {
 
 		This email is to notify you that your WordPress.org contributor profile is no longer linked to %2$s’s Five for the Future pledge. If this is unexpected news, it’s best to reach out directly to %2$s with questions.
 
-		If they were the only sponsor linked to your account, then the "Hours Per Week" and "Contributor Teams" fields on your profile have been reset, so that teams have accurate data. If you still plan on contributing without sponsorship, please revisit your profile and enter your new hours and teams.
+		If this was the only organization you were affiliated with, then the "Hours Per Week" and "Contributor Teams" fields on your profile have been reset, so that teams have accurate data. If you still plan on contributing, please revisit your profile and enter your new hours and teams.
 
 		https://profiles.wordpress.org/me/profile/edit/group/5/
 

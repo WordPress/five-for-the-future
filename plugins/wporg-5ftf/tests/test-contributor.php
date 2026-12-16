@@ -1,6 +1,6 @@
 <?php
 
-use WordPressDotOrg\FiveForTheFuture\{ Contributor, Pledge, XProfile };
+use WordPressDotOrg\FiveForTheFuture\{ Contributor, Email, Pledge, XProfile };
 use WordPressDotOrg\FiveForTheFuture\Tests\Helpers as TestHelpers;
 
 defined( 'WPINC' ) || die();
@@ -464,5 +464,44 @@ class Test_Contributor extends WP_UnitTestCase {
 		$expected = array( 'inactive + due for email' );
 		$actual   = Contributor\prune_unnotifiable_users( $contributors );
 		$this->assertSame( $expected, array_keys( $actual ) );
+	}
+
+	/**
+	 * The invitation asks the contributor to confirm an affiliation, and only suggests adding hours and teams,
+	 * because they can join without them.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Email\send_contributor_confirmation_emails
+	 */
+	public function test_confirmation_email_asks_to_confirm_an_affiliation(): void {
+		$mailer = tests_retrieve_phpmailer_instance();
+		$tenup  = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
+		Email\send_contributor_confirmation_emails( $tenup->ID );
+
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertSame( "Confirm your $tenup->post_title affiliation", $mailer->mock_sent[0]['subject'] );
+		$this->assertStringContainsString( 'To confirm your affiliation', $mailer->mock_sent[0]['body'] );
+		$this->assertStringContainsString( "If you'd like, you can also add the number of hours", $mailer->mock_sent[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
+	}
+
+	/**
+	 * The removal email talks about the affiliation, not a sponsorship.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Email\send_contributor_removed_email
+	 */
+	public function test_removed_email_talks_about_the_affiliation(): void {
+		$mailer          = tests_retrieve_phpmailer_instance();
+		$tenup           = self::$pledges['10up'];
+		$jane            = self::$users['jane'];
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login ) );
+
+		Email\send_contributor_removed_email( $tenup->ID, get_post( $contributor_ids[ $jane->user_login ] ) );
+
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertStringContainsString( 'If this was the only organization you were affiliated with', $mailer->mock_sent[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
 	}
 }

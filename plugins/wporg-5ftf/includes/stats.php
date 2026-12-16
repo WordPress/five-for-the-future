@@ -89,6 +89,7 @@ function record_snapshot() {
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored hours', $stats['company_sponsored_hours'] );
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored contributors', $stats['company_sponsored_contributors'] );
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored contributor activity %', $stats['company_sponsored_contributor_activity'] );
+	bump_stats_extra( 'five-for-the-future', 'Affiliated contributors', $stats['affiliated_contributors'] );
 
 	foreach ( array( 'team_company_sponsored_contributors', 'team_self_sponsored_contributors' ) as $key ) {
 		foreach ( $stats[ $key ] as $team => $contributors ) {
@@ -159,10 +160,23 @@ function get_snapshot_data() {
 	$company_contributor_user_ids = array_unique( Contributor\get_contributor_user_ids( $company_sponsored_contributors ) );
 	unset( $company_sponsored_contributors );
 
-	$company_contributor_splits                      = XProfile\get_contributor_hours_splits( $company_contributor_user_ids );
-	$all_contributor_profiles                        = XProfile\get_all_xprofile_contributor_hours_teams();
-	$snapshot_data['company_sponsored_contributors'] = count( $company_contributor_user_ids );
-	$snapshot_data['self_sponsored_contributors']    = count( $all_contributor_profiles ) - count( $company_contributor_user_ids );
+	$company_contributor_splits = XProfile\get_contributor_hours_splits( $company_contributor_user_ids );
+	$all_contributor_profiles   = XProfile\get_all_xprofile_contributor_hours_teams();
+
+	/*
+	 * Contributors can join a pledge without adding hours and teams to their profile. Only count the ones who
+	 * have, the same as self-sponsored contributors, so that joining on its own doesn't change the stats.
+	 */
+	$counted_company_contributors = count( array_intersect(
+		$company_contributor_user_ids,
+		array_map( 'absint', wp_list_pluck( $all_contributor_profiles, 'user_id' ) )
+	) );
+
+	$snapshot_data['company_sponsored_contributors'] = $counted_company_contributors;
+	$snapshot_data['self_sponsored_contributors']    = count( $all_contributor_profiles ) - $counted_company_contributors;
+
+	// Everyone who confirmed a pledge, with or without hours and teams. It doesn't change the numbers above.
+	$snapshot_data['affiliated_contributors'] = count( $company_contributor_user_ids );
 	$full_users                                      = Contributor\add_user_data_to_xprofile( $all_contributor_profiles );
 	unset( $all_contributor_profiles );
 
@@ -206,8 +220,14 @@ function get_snapshot_data() {
 	ksort( $snapshot_data['team_company_sponsored_contributors'] );
 	ksort( $snapshot_data['team_self_sponsored_contributors'] );
 
-	$snapshot_data['self_sponsored_contributor_activity']    = round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 );
-	$snapshot_data['company_sponsored_contributor_activity'] = round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 );
+	// Either count can be 0, for example before anyone has joined a pledge.
+	$snapshot_data['self_sponsored_contributor_activity'] = $snapshot_data['self_sponsored_contributors']
+		? round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 )
+		: 0.0;
+
+	$snapshot_data['company_sponsored_contributor_activity'] = $snapshot_data['company_sponsored_contributors']
+		? round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 )
+		: 0.0;
 
 	return $snapshot_data;
 }

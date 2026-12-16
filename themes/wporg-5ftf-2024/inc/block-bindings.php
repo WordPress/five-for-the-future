@@ -50,7 +50,7 @@ function get_meta_binding_value( $args, $block ) {
 			);
 		case 'org-contribution-details':
 			$contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block->context['postId'] );
-			return sprintf(
+			$details           = sprintf(
 				__( '%1$s sponsors %2$s for a total of <strong>%3$s&nbsp;hours</strong> per week across <strong>%4$d&nbsp;teams</strong>.', 'wporg-5ftf' ),
 				get_the_title( $block->context['postId'] ),
 				sprintf(
@@ -60,6 +60,17 @@ function get_meta_binding_value( $args, $block ) {
 				number_format_i18n( absint( $contribution_data['hours'] ) ),
 				count( $contribution_data['teams'] )
 			);
+
+			// Contributors who joined without hours and teams aren't in the numbers above, so show the total too.
+			if ( $contribution_data['affiliated'] > $contribution_data['contributors'] ) {
+				$details .= ' ' . sprintf(
+					/* translators: %s: Number of contributors. */
+					_n( 'In total, <strong>%s&nbsp;contributor</strong> is affiliated.', 'In total, <strong>%s&nbsp;contributors</strong> are affiliated.', $contribution_data['affiliated'], 'wporg-5ftf' ),
+					number_format_i18n( $contribution_data['affiliated'] )
+				);
+			}
+
+			return $details;
 		case 'org-contribution-short-details':
 			$contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block->context['postId'] );
 			return sprintf(
@@ -89,6 +100,24 @@ function get_meta_binding_value( $args, $block ) {
 				'fields'         => 'ids',
 			) );
 			$pledge_count              = $contributor_publish_query->found_posts;
+
+			if ( empty( $profile_data['hours_per_week'] ) ) {
+				if ( ! $pledge_count ) {
+					return '';
+				}
+
+				return esc_html( sprintf(
+					/* translators: %s is the number of organizations. */
+					_n(
+						'You’re affiliated with %s organization.',
+						'You’re affiliated with %s organizations.',
+						$pledge_count,
+						'wporg-5ftf'
+					),
+					number_format_i18n( $pledge_count )
+				) );
+			}
+
 			return wp_kses_data( sprintf(
 				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
 				_n(
