@@ -40,7 +40,7 @@ function render_form_new() {
 		);
 	}
 
-	$action    = isset( $_GET['action'] ) ? filter_input( INPUT_GET, 'action' ) : filter_input( INPUT_POST, 'action' );
+	$action    = filter_input( INPUT_GET, 'action' ) ?? filter_input( INPUT_POST, 'action' );
 	$is_manage = false;
 	$pledge_id = 0;
 
