@@ -22,16 +22,21 @@ class Test_Pledge_Backslashes extends WP_UnitTestCase {
 	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\update_generated_meta
 	 */
 	public function test_saving_the_form_keeps_backslashes(): void {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'  => Pledge\CPT_ID,
-			'post_title' => 'Acme Inc',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'  => Pledge\CPT_ID,
+				'post_title' => 'Acme Inc',
+			)
+		);
 		update_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-name', 'Acme Inc' );
 
-		PledgeMeta\save_pledge_meta( $pledge_id, array(
-			'org-name'        => 'Back\Slash Co',
-			'org-description' => 'Our tools live in C:\Agency\Tools.',
-		) );
+		PledgeMeta\save_pledge_meta(
+			$pledge_id,
+			array(
+				'org-name'        => 'Back\Slash Co',
+				'org-description' => 'Our tools live in C:\Agency\Tools.',
+			)
+		);
 
 		$this->assertSame( 'Back\Slash Co', get_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-name', true ) );
 		$this->assertSame( 'Our tools live in C:\Agency\Tools.', get_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-description', true ) );
