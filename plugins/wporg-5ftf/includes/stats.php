@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Track and display key metrics for the program, to measure growth and effectiveness.
  */
@@ -228,7 +227,7 @@ function render_shortcode() {
 	$snapshots = get_posts(
 		array(
 			'post_type'      => CPT_ID,
-			'posts_per_page' => 500,
+			'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Shows every historical snapshot, which stay well under this.
 			'order'          => 'ASC',
 		)
 	);
@@ -313,7 +312,7 @@ function send_inactive_contributor_csv(): void {
 	if (
 		! isset( $_POST['5ftf_download_inactive_contributors'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_inactive_contributors' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_inactive_contributors' )
 	) {
 		return;
 	}

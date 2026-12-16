@@ -69,7 +69,6 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 		ob_start();
 		imagejpeg( $image );
 		$jpeg = ob_get_clean();
-		imagedestroy( $image );
 
 		/*
 		 * An IIM record, inside an 8BIM IPTC-NAA resource, inside an APP13 segment, spliced in right after

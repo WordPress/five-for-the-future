@@ -19,7 +19,7 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 			<?php foreach ( $log as $entry ) : ?>
 				<tr>
 					<td>
-						<?php echo esc_html( date( 'Y-m-d H:i:s', $entry['timestamp'] ) ); ?>
+						<?php echo esc_html( gmdate( 'Y-m-d H:i:s', $entry['timestamp'] ) ); ?>
 					</td>
 					<td>
 						<?php if ( ! empty( $entry['data'] ) ) : ?>
@@ -27,7 +27,7 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 								<summary>
 									<?php echo wp_kses_data( $entry['message'] ); ?>
 								</summary>
-								<pre><?php echo esc_html( print_r( $entry['data'], true ) ); ?></pre>
+								<pre><?php echo esc_html( print_r( $entry['data'], true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Deliberately shows the logged data. ?></pre>
 							</details>
 						<?php else : ?>
 							<?php echo wp_kses_data( $entry['message'] ); ?>

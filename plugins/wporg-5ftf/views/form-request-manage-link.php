@@ -6,7 +6,7 @@ use WordPressDotOrg\FiveForTheFuture\Pledge;
 
 defined( 'WPINC' ) || die();
 
-$pledge_id = ( Pledge\CPT_ID === get_post_type() ) ? get_post()->ID : absint( $_REQUEST['pledge_id'] ?? 0 );
+$pledge_id = ( Pledge\CPT_ID === get_post_type() ) ? get_post()->ID : absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only prefills a hidden form field.
 ?>
 
 <form method="post" class="pledge-email-form">

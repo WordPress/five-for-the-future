@@ -10,8 +10,25 @@ defined( 'WPINC' ) || die();
  * @group stats
  */
 class Test_Stats extends WP_UnitTestCase {
+	/**
+	 * Fixture users, keyed by username.
+	 *
+	 * @var WP_User[]
+	 */
 	protected static $users;
+
+	/**
+	 * Fixture pages, keyed by slug.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pages;
+
+	/**
+	 * Fixture pledges, keyed by organization.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pledges;
 
 	/**

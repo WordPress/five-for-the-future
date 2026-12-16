@@ -190,6 +190,7 @@ function can_manage_pledge( $requested_pledge_id, $auth_token = '' ) {
 		return new WP_Error(
 			'invalid_token',
 			sprintf(
+				/* translators: %s: URL of the pledge page, where an edit link can be requested. */
 				__( 'You don’t have permissions to edit this page. <a href="%s">Request an edit link.</a>', 'wporg-5ftf' ),
 				get_permalink( $requested_pledge_id )
 			)

@@ -130,6 +130,7 @@ function register_custom_post_type() {
  * @return void
  */
 function register_custom_post_status() {
+	/* translators: %s: Number of deactivated pledges. */
 	$label_count = _n_noop(
 		'Deactivated <span class="count">(%s)</span>',
 		'Deactivated <span class="count">(%s)</span>',
@@ -186,7 +187,7 @@ function add_row_action( $actions, $post ) {
  * @return void
  */
 function handle_activation_action( $post_id ) {
-	$action = $_REQUEST['action'];
+	$action = sanitize_text_field( wp_unslash( $_REQUEST['action'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce is checked below before any change.
 	if ( ! in_array( $action, array( 'deactivate', 'reactivate' ), true ) ) {
 		return;
 	}
@@ -233,11 +234,12 @@ function handle_activation_action( $post_id ) {
  * @return void
  */
 function action_success_message() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only shows a notice.
 	if ( isset( $_GET['deactivated'] ) ) : ?>
 	<div id="message" class="notice notice-success is-dismissable">
 		<p><?php esc_html_e( 'Pledge deactivated.', 'wporg-5ftf' ); ?></p>
 	</div>
-	<?php elseif ( isset( $_GET['reactivated'] ) ) : ?>
+	<?php elseif ( isset( $_GET['reactivated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only shows a notice. ?>
 	<div id="message" class="notice notice-success is-dismissable">
 		<p><?php esc_html_e( 'Pledge reactivated.', 'wporg-5ftf' ); ?></p>
 	</div>
@@ -254,7 +256,7 @@ function action_success_message() {
  * @return array The filtered list of post display states.
  */
 function add_status_to_display( $post_states, $post ) {
-	$showing_status = $_REQUEST['post_status'] ?? '';
+	$showing_status = sanitize_key( wp_unslash( $_REQUEST['post_status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only affects the list table labels.
 
 	$status = DEACTIVE_STATUS;
 	if ( $showing_status !== $status && $status === $post->post_status ) {
@@ -320,10 +322,12 @@ function populate_list_table_columns( $column, $post_id ) {
 		case 'contributor_counts':
 			$contributors = Contributor\get_pledge_contributors( $post_id, 'all' );
 			$confirmed    = sprintf(
+				/* translators: %s: Number of confirmed contributors. */
 				_n( '%s confirmed', '%s confirmed', count( $contributors['publish'] ), 'wporg-5ftf' ),
 				number_format_i18n( count( $contributors['publish'] ) )
 			);
-			$unconfirmed  = sprintf(
+			$unconfirmed = sprintf(
+				/* translators: %s: Number of unconfirmed contributors. */
 				_n( '%s unconfirmed', '%s unconfirmed', count( $contributors['pending'] ), 'wporg-5ftf' ),
 				number_format_i18n( count( $contributors['pending'] ) )
 			);
@@ -441,7 +445,7 @@ function filter_query( $query ) {
 	if ( $query->is_archive && CPT_ID === $query->get( 'post_type' ) ) {
 		// Archives should only show pledges with contributors.
 		$query->set( 'meta_query', $meta_queries );
-		$order = $_GET['order'] ?? '';
+		$order = sanitize_key( wp_unslash( $_GET['order'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only sorts the archive.
 
 		switch ( $order ) {
 			case 'alphabetical':
@@ -507,6 +511,7 @@ function has_existing_pledge( $key, $key_type, int $current_pledge_id = 0 ) {
 
 	switch ( $key_type ) {
 		case 'email':
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Pledge email is only stored as meta.
 			$args['meta_query'] = array(
 				array(
 					'key'   => META_PREFIX . 'org-pledge-email',
@@ -515,6 +520,7 @@ function has_existing_pledge( $key, $key_type, int $current_pledge_id = 0 ) {
 			);
 			break;
 		case 'domain':
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Pledge domain is only stored as meta.
 			$args['meta_query'] = array(
 				array(
 					'key'   => META_PREFIX . 'org-domain',
@@ -620,6 +626,7 @@ function send_update_reminders(): void {
 				'before' => "$resend_interval seconds ago",
 			),
 
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Reminder dates are only stored as meta.
 			'meta_query'     => array(
 				'relation' => 'AND',
 

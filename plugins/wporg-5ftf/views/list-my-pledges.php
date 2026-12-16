@@ -64,6 +64,7 @@ $edit_link = sprintf(
 					<?php
 					echo wp_kses_data(
 						sprintf(
+							/* translators: %s: URL of the profile edit screen. */
 							__( 'Please <a href="%s">update your profile</a> with the <strong>number of hours per week</strong> that you contribute, and the <strong>teams</strong> that you contribute to.', 'wporg-5ftf' ),
 							'https://profiles.wordpress.org/me/profile/edit/group/5/'
 						)
@@ -109,6 +110,7 @@ $edit_link = sprintf(
 							<?php
 							echo wp_kses_data(
 								sprintf(
+									/* translators: %s: URL of the profile edit screen. */
 									__( 'You need to <a href="%s">update your profile</a> before joining an organization.', 'wporg-5ftf' ),
 									'https://profiles.wordpress.org/me/profile/edit/group/5/'
 								)
@@ -133,6 +135,7 @@ $edit_link = sprintf(
 		<?php
 		echo wp_kses_data(
 			sprintf(
+				/* translators: %s: URL of the new pledge form. */
 				__( 'You don’t currently have any sponsorships. If your employer is sponsoring part of your time to contribute to WordPress, please ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
 				esc_url( $pledge_url )
 			)
@@ -160,6 +163,7 @@ $edit_link = sprintf(
 			<?php
 			echo wp_kses_data(
 				sprintf(
+					/* translators: %s: URL of the login page. */
 					__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
 					esc_url( $login_url )
 				)

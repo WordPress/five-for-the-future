@@ -51,9 +51,11 @@ function get_meta_binding_value( $args, $block ) {
 		case 'org-contribution-details':
 			$contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block->context['postId'] );
 			return sprintf(
+				/* translators: 1: Organization name, 2: Number of contributors, 3: Number of hours, 4: Number of teams. */
 				__( '%1$s sponsors %2$s for a total of <strong>%3$s&nbsp;hours</strong> per week across <strong>%4$d&nbsp;teams</strong>.', 'wporg-5ftf' ),
 				get_the_title( $block->context['postId'] ),
 				sprintf(
+					/* translators: %d: Number of contributors. */
 					_n( '<strong>%d&nbsp;contributor</strong>', '<strong>%d&nbsp;contributors</strong>', $contribution_data['contributors'], 'wporg-5ftf' ),
 					number_format_i18n( absint( $contribution_data['contributors'] ) )
 				),

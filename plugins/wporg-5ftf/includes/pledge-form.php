@@ -32,6 +32,7 @@ function render_form_new() {
 			'<div class="notice notice-warning notice-alt"><p>%s</p></div>',
 			wp_kses_post(
 				sprintf(
+					/* translators: %s: Login URL. */
 					__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to submit a pledge.', 'wporg-5ftf' ),
 					esc_url( wp_login_url( get_permalink() ) )
 				)
@@ -100,7 +101,8 @@ function process_form_new() {
 		Pledge\CPT_ID
 	);
 
-	$logo_attachment_id = upload_image( $_FILES['org-logo'], $name );
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The file array goes to the upload API as-is.
+	$logo_attachment_id = upload_image( $_FILES['org-logo'] ?? array(), $name );
 	if ( is_wp_error( $logo_attachment_id ) ) {
 		return $logo_attachment_id;
 	}
@@ -142,13 +144,14 @@ function render_form_manage() {
 	$messages = array();
 	$errors   = array();
 
-	$action     = sanitize_text_field( $_REQUEST['action'] ?? '' );
-	$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 );
-	$auth_token = sanitize_text_field( $_REQUEST['auth_token'] ?? '' );
+	$action     = sanitize_text_field( wp_unslash( $_REQUEST['action'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Routing only; each action verifies its own nonce.
+	$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked with the auth token below.
+	$auth_token = sanitize_text_field( wp_unslash( $_REQUEST['auth_token'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The token is the credential being checked.
 
 	if ( ! $pledge_id ) {
 		$errors = array(
 			sprintf(
+				/* translators: %s: URL of the pledge directory. */
 				__( 'To manage a pledge, find it in <a href="%s">the pledge directory</a> and select “Edit Pledge”. We’ll email an edit link to the pledge’s admin address.', 'wporg-5ftf' ),
 				esc_url( home_url( 'pledges' ) )
 			),
@@ -162,10 +165,11 @@ function render_form_manage() {
 	$can_view_form = Auth\can_manage_pledge( $pledge_id, $auth_token );
 
 	if ( is_wp_error( $can_view_form ) ) {
-		$errors = array( strip_tags( $can_view_form->get_error_message() ) );
+		$errors = array( wp_strip_all_tags( $can_view_form->get_error_message() ) );
 	} elseif ( ! Pledge\is_active_pledge( $pledge_id ) ) {
 		$errors = array(
 			sprintf(
+				/* translators: %s: URL of the report page. */
 				__( 'This pledge has been removed from Five for the Future. If this was a mistake, please <a href="%s">contact us</a> to reactivate your pledge.', 'wporg-5ftf' ),
 				get_permalink( get_page_by_path( 'report' ) )
 			),
@@ -192,6 +196,7 @@ function render_form_manage() {
 		} else {
 			$messages = array(
 				sprintf(
+					/* translators: %s: URL of the report page. */
 					__( 'Your pledge has been removed. If this was a mistake, please <a href="%s">contact us</a> to reactivate your pledge.', 'wporg-5ftf' ),
 					get_permalink( get_page_by_path( 'report' ) )
 				),
@@ -256,6 +261,7 @@ function process_form_manage( $pledge_id, $auth_token ) {
 		return new WP_Error(
 			'invalid_token',
 			sprintf(
+				/* translators: %s: URL of the pledge page, where a new link can be requested. */
 				__( 'Your link has expired, please <a href="%s">obtain a new one</a>.', 'wporg-5ftf' ),
 				get_permalink( $pledge_id )
 			)
@@ -272,7 +278,7 @@ function process_form_manage( $pledge_id, $auth_token ) {
 
 	if ( isset( $_FILES['org-logo'], $_FILES['org-logo']['tmp_name'] ) && ! empty( $_FILES['org-logo']['tmp_name'] ) ) {
 		$original_logo_id   = get_post_thumbnail_id( $pledge_id );
-		$logo_attachment_id = upload_image( $_FILES['org-logo'], get_post_field( 'post_title', $pledge_id, 'raw' ) );
+		$logo_attachment_id = upload_image( $_FILES['org-logo'], get_post_field( 'post_title', $pledge_id, 'raw' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The file array goes to the upload API as-is.
 		if ( is_wp_error( $logo_attachment_id ) ) {
 			return $logo_attachment_id;
 		}
@@ -315,6 +321,7 @@ function process_form_remove( $pledge_id, $auth_token ) {
 		return new WP_Error(
 			'invalid_token',
 			sprintf(
+				/* translators: %s: URL of the pledge page, where a new link can be requested. */
 				__( 'Your link has expired, please <a href="%s">obtain a new one</a>.', 'wporg-5ftf' ),
 				get_permalink( $pledge_id )
 			)
@@ -348,6 +355,7 @@ function process_form_reset_join_link( $pledge_id, $auth_token ) {
 		return new WP_Error(
 			'invalid_token',
 			sprintf(
+				/* translators: %s: URL of the pledge page, where a new link can be requested. */
 				__( 'Your link has expired, please <a href="%s">obtain a new one</a>.', 'wporg-5ftf' ),
 				get_permalink( $pledge_id )
 			)
@@ -372,7 +380,7 @@ function process_confirmed_email( $value, $tag ) {
 		return $value;
 	}
 
-	$action = sanitize_text_field( $_REQUEST['action'] ?? '' );
+	$action = sanitize_text_field( wp_unslash( $_REQUEST['action'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Routing only; the emailed token authenticates the request.
 	if ( 'confirm_pledge_email' !== $action ) {
 		return $value;
 	}
@@ -447,7 +455,7 @@ function process_resend_confirm_email( $value, $tag ) {
 		return $value;
 	}
 
-	$action = sanitize_text_field( $_REQUEST['action'] ?? '' );
+	$action = sanitize_text_field( wp_unslash( $_REQUEST['action'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public resend request, throttled per pledge; a nonce adds nothing for anonymous visitors.
 	if ( 'resend_pledge_confirmation' !== $action ) {
 		return $value;
 	}
@@ -633,10 +641,8 @@ function upload_image( $logo, $title ) {
 
 /**
  * Only allow image mime types.
- *
- * @param array $mimes Mime types keyed by the file extension regex corresponding to those types.
  */
-function safelist_image_mimes( $mimes ) {
+function safelist_image_mimes() {
 	return array(
 		'jpg|jpeg|jpe' => 'image/jpeg',
 		'gif'          => 'image/gif',
@@ -646,10 +652,8 @@ function safelist_image_mimes( $mimes ) {
 
 /**
  * Restrict images uploaded by this form to be less than 5MB.
- *
- * @param bool $value Null– returning a value will short-circuit the option lookup.
  */
-function restrict_file_size( $value ) {
+function restrict_file_size() {
 	return 5 * MB_IN_BYTES;
 }
 

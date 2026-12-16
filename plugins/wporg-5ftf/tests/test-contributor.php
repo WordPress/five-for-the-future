@@ -15,8 +15,25 @@ defined( 'WPINC' ) || die();
  * @group contributor
  */
 class Test_Contributor extends WP_UnitTestCase {
+	/**
+	 * Fixture users, keyed by username.
+	 *
+	 * @var WP_User[]
+	 */
 	protected static $users;
+
+	/**
+	 * Fixture pages, keyed by slug.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pages;
+
+	/**
+	 * Fixture pledges, keyed by organization.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pledges;
 
 	/**
@@ -403,10 +420,10 @@ class Test_Contributor extends WP_UnitTestCase {
 	 * @dataProvider data_parse_contributors_skips_empty_entries
 	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\parse_contributors
 	 *
-	 * @param string $list Comma-separated usernames as typed in the form.
+	 * @param string $usernames Comma-separated usernames as typed in the form.
 	 */
-	public function test_parse_contributors_skips_empty_entries( string $list ): void {
-		$this->assertSame( array( 'jane', 'ashish' ), Contributor\parse_contributors( $list ) );
+	public function test_parse_contributors_skips_empty_entries( string $usernames ): void {
+		$this->assertSame( array( 'jane', 'ashish' ), Contributor\parse_contributors( $usernames ) );
 	}
 
 	/**

@@ -48,6 +48,7 @@ function add_social_meta_tags( $tags ) {
 		$post_title = get_the_title();
 
 		if ( is_singular( PLEDGE_POST_TYPE ) ) {
+			/* translators: %s: Organization name. */
 			$post_excerpt = sprintf( __( 'Find out how %s is shaping the future of WordPress.', 'wporg-5ftf' ), $post_title );
 		} else {
 			$post_excerpt = wp_trim_words( get_the_excerpt(), 50 );

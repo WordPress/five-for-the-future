@@ -25,7 +25,6 @@ defined( 'WPINC' ) || die();
 </p>
 
 <?php
-
 /*
 Label the h3s w/ full text descriptions instead of slugs. rough ones:
 	number of total pledged hours across all companies/teams/etc
@@ -46,10 +45,10 @@ how to visualize teams? maybe a dropdown w/ each team, so not a huge long list o
 
 		<?php foreach ( $values as $timestamp => $value ) : ?>
 			<li>
-				<?php echo esc_html( date( 'Y-m-d', $timestamp ) ); ?> -
+				<?php echo esc_html( gmdate( 'Y-m-d', $timestamp ) ); ?> -
 
 				<?php if ( is_array( $value ) ) : ?>
-					<?php echo esc_html( print_r( $value, true ) ); ?>
+					<?php echo esc_html( print_r( $value, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Deliberately shows the raw stat data. ?>
 				<?php else : ?>
 					<?php echo esc_html( $value ); ?>
 				<?php endif; ?>

@@ -10,8 +10,40 @@ defined( 'WPINC' ) || die();
  * @group auth
  */
 class Test_Auth extends WP_UnitTestCase {
-	// phpcs:ignore PSR2.Classes.PropertyDeclaration.Multiple
-	protected static $pledge, $action, $page, $action_url, $token;
+	/**
+	 * Pledge the tokens are created for.
+	 *
+	 * @var WP_Post
+	 */
+	protected static $pledge;
+
+	/**
+	 * Action the tokens authorize.
+	 *
+	 * @var string
+	 */
+	protected static $action;
+
+	/**
+	 * Page the authentication URL points to.
+	 *
+	 * @var WP_Post
+	 */
+	protected static $page;
+
+	/**
+	 * Authentication URL created before each test.
+	 *
+	 * @var string
+	 */
+	protected static $action_url;
+
+	/**
+	 * Token created before each test.
+	 *
+	 * @var array
+	 */
+	protected static $token;
 
 	/**
 	 * Setup fixtures that are shared across all tests.
@@ -78,7 +110,7 @@ class Test_Auth extends WP_UnitTestCase {
 	/**
 	 * Helper function to create & get a token.
 	 */
-	private function _get_token( $pledge_id, $action, $page_id, $single = true ) {
+	private function get_token( $pledge_id, $action, $page_id, $single = true ) {
 		get_authentication_url( $pledge_id, $action, $page_id, $single );
 		return get_post_meta( $pledge_id, TOKEN_PREFIX . $action, true );
 	}
@@ -175,7 +207,7 @@ class Test_Auth extends WP_UnitTestCase {
 	public function test_valid_tokens_are_rejected_for_other_actions() {
 		// Generate new token on pledge.
 		$new_action = 'confirm_contributor_participation';
-		self::_get_token( self::$pledge->ID, $new_action, self::$page->ID );
+		self::get_token( self::$pledge->ID, $new_action, self::$page->ID );
 
 		// Intentionally mismatch the token and action.
 		$verified = is_valid_authentication_token(
@@ -200,7 +232,7 @@ class Test_Auth extends WP_UnitTestCase {
 		);
 
 		$new_pledge = get_post( $new_pledge_id );
-		$new_token  = self::_get_token( $new_pledge->ID, self::$action, self::$page->ID );
+		$new_token  = self::get_token( $new_pledge->ID, self::$action, self::$page->ID );
 
 		// Intentionally mismatch the pledge and token.
 		$verified = is_valid_authentication_token( $new_pledge_id, self::$action, self::$token['value'] );
@@ -217,7 +249,7 @@ class Test_Auth extends WP_UnitTestCase {
 	 */
 	public function test_reusable_token_is_reusable() {
 		$action = 'manage_pledge';
-		$token  = self::_get_token( self::$pledge->ID, $action, self::$page->ID, false );
+		$token  = self::get_token( self::$pledge->ID, $action, self::$page->ID, false );
 
 		// The token should be usable multiple times.
 		$first_verification  = is_valid_authentication_token( self::$pledge->ID, $action, $token['value'] );
@@ -234,7 +266,7 @@ class Test_Auth extends WP_UnitTestCase {
 	 */
 	public function test_expired_reusable_tokens_are_rejected() {
 		$action = 'manage_pledge';
-		$token  = self::_get_token( self::$pledge->ID, $action, self::$page->ID, false );
+		$token  = self::get_token( self::$pledge->ID, $action, self::$page->ID, false );
 
 		$token['expiration'] = time() - 1;
 		update_post_meta( self::$pledge->ID, TOKEN_PREFIX . $action, $token );
@@ -249,7 +281,7 @@ class Test_Auth extends WP_UnitTestCase {
 	 */
 	public function test_user_with_token_can_manage_pledge() {
 		$action = 'manage_pledge';
-		$token  = self::_get_token( self::$pledge->ID, $action, self::$page->ID, false );
+		$token  = self::get_token( self::$pledge->ID, $action, self::$page->ID, false );
 
 		$result = can_manage_pledge( self::$pledge->ID, $token['value'] );
 		$this->assertTrue( $result );

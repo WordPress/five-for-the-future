@@ -1,5 +1,4 @@
 <?php
-
 /**
  * List of contributors and useful stats around it.
  */
@@ -55,7 +54,7 @@ function enqueue_assets() {
 
 	if ( is_admin() ) {
 		$current_page = get_current_screen();
-		if ( ( '5ftf_pledge_page_5ftf_company_report' == $current_page->id ) || ( '5ftf_pledge_page_5ftf_contributor_report' == $current_page->id ) ) {
+		if ( ( '5ftf_pledge_page_5ftf_company_report' === $current_page->id ) || ( '5ftf_pledge_page_5ftf_contributor_report' === $current_page->id ) ) {
 			wp_enqueue_style( '5ftf-admin' );
 		}
 	}
@@ -66,10 +65,10 @@ function enqueue_assets() {
  */
 function render_company_report_page() {
 
-	$status       = sanitize_title( $_GET['status'] );
+	$status       = sanitize_title( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$pledge_limit = 500;
 
-	if ( ! in_array( $status, array( 'draft', '5ftf-deactivated', 'publish' ) ) ) {
+	if ( ! in_array( $status, array( 'draft', '5ftf-deactivated', 'publish' ), true ) ) {
 		$status = 'all';
 	}
 
@@ -167,10 +166,10 @@ function render_company_report_page() {
  */
 function render_contributor_report_page() {
 
-	$status            = sanitize_title( $_GET['status'] ?? '' );
+	$status            = sanitize_title( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$contributor_limit = 1500;
 
-	if ( ! in_array( $status, array( 'pending', 'trash', 'publish' ) ) ) {
+	if ( ! in_array( $status, array( 'pending', 'trash', 'publish' ), true ) ) {
 		$status = 'all';
 	}
 
@@ -267,12 +266,12 @@ function export_csv() {
 	if (
 		! isset( $_POST['wporg-5ftf-cr'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_company_report' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_company_report' )
 	) {
 		return;
 	}
 
-	$status = $_POST['status'];
+	$status = sanitize_key( wp_unslash( $_POST['status'] ?? '' ) );
 
 	$data = get_transient( 'wporg_5ftf_company_report_' . $status );
 
@@ -295,12 +294,12 @@ function export_contributors_csv() {
 	if (
 		! isset( $_POST['wporg-5ftf-contr'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_contributor_report' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_contributor_report' )
 	) {
 		return;
 	}
 
-	$status = $_POST['status'];
+	$status = sanitize_key( wp_unslash( $_POST['status'] ?? '' ) );
 
 	$data = get_transient( 'wporg_5ftf_contributor_report_' . $status );
 

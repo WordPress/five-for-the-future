@@ -36,7 +36,7 @@ function get_all_xprofile_contributor_hours_teams(): array {
 	// A better alternative might be to add a cron job to delete rows from `bpmain_bp_xprofile_data` where
 	// `hours_per_week` is < 1, or `teams_names` is a (serialized) empty array. BuddyPress saves those as
 	// values rather than deleting them, and that significantly increases the number of rows returned.
-	$users = $wpdb->get_results(
+	$users = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- BuddyPress xprofile table with no API on this network.
 		$wpdb->prepare(
 			'
 		SELECT user_id, GROUP_CONCAT( field_id ) AS field_ids, GROUP_CONCAT( value ) AS field_values
@@ -117,6 +117,7 @@ function get_xprofile_contribution_data( array $user_ids ) {
 		return array();
 	}
 
+	// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder -- Deliberately unquoted lists of absint() IDs.
 	$sql = $wpdb->prepare(
 		'
 		SELECT user_id, field_id, value
@@ -126,8 +127,9 @@ function get_xprofile_contribution_data( array $user_ids ) {
 		implode( ', ', array_map( 'absint', $user_ids ) ),
 		implode( ', ', array_map( 'absint', array_values( FIELD_IDS ) ) )
 	);
+	// phpcs:enable WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder
 
-	return $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL -- prepare called above.
+	return $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; BuddyPress xprofile table with no API on this network.
 }
 
 /**
@@ -302,7 +304,7 @@ function get_contributor_user_data( $user_id ) {
 	);
 
 	foreach ( $raw_data as $datum ) {
-		$key = array_search( $datum['field_id'], FIELD_IDS );
+		$key = array_search( $datum['field_id'], FIELD_IDS ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- The database returns numeric strings, the IDs are ints.
 
 		switch ( $key ) {
 			case 'hours_per_week':
@@ -328,7 +330,7 @@ function get_contributor_user_data( $user_id ) {
 function reset_contribution_data( $user_id ): void {
 	global $wpdb;
 
-	$wpdb->query(
+	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- BuddyPress xprofile table with no API on this network.
 		$wpdb->prepare(
 			'
 		DELETE FROM `bpmain_bp_xprofile_data`

@@ -31,8 +31,9 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 			if ( 'publish' === $contributor_post->post_status ) {
 				echo esc_html(
 					sprintf(
+						/* translators: %s: Date the contributor confirmed the pledge. */
 						__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
-						date( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
+						gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
 					)
 				);
 			} else {

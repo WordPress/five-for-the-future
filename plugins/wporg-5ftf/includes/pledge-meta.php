@@ -26,7 +26,7 @@ add_action( 'update_all_cached_pledge_data', __NAMESPACE__ . '\update_all_cached
 add_action( 'updated_postmeta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
 add_action( 'added_post_meta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
 // Email (re-)confirmation is only hooked into updates, otherwise it sends duplicate emails.
-add_action( 'updated_postmeta', __NAMESPACE__ . '\trigger_confirmation_email', 10, 4 );
+add_action( 'updated_postmeta', __NAMESPACE__ . '\trigger_confirmation_email', 10, 3 );
 
 /**
  * Define pledge meta fields and their properties.
@@ -160,7 +160,7 @@ function update_all_cached_pledge_data() {
 		array(
 			'post_type'   => Pledge\CPT_ID,
 			'post_status' => 'publish',
-			'numberposts' => 1000,
+			'numberposts' => 1000, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- Every published pledge needs a refresh.
 		)
 	);
 
@@ -376,11 +376,10 @@ function update_generated_meta( $meta_id, $object_id, $meta_key, $_meta_value ) 
  * @param int    $meta_id
  * @param int    $object_id
  * @param string $meta_key
- * @param mixed  $_meta_value
  *
  * @return void
  */
-function trigger_confirmation_email( $meta_id, $object_id, $meta_key, $_meta_value ) {
+function trigger_confirmation_email( $meta_id, $object_id, $meta_key ) {
 	$post_type = get_post_type( $object_id );
 
 	if ( Pledge\CPT_ID !== $post_type ) {
@@ -466,6 +465,7 @@ function has_required_pledge_meta( array $submission, $context ) {
 			$error->add(
 				'required_field_empty',
 				sprintf(
+					/* translators: %s: Form field key. */
 					__( 'The <code>%s</code> field does not have a value.', 'wporg-5ftf' ),
 					sanitize_key( $key )
 				)
@@ -474,6 +474,7 @@ function has_required_pledge_meta( array $submission, $context ) {
 			$error->add(
 				'required_field_invalid',
 				sprintf(
+					/* translators: %s: Form field key. */
 					__( 'The <code>%s</code> field has an invalid value.', 'wporg-5ftf' ),
 					sanitize_key( $key )
 				)
@@ -559,8 +560,8 @@ function enqueue_assets() {
 		true
 	);
 
-	$pledge_id   = is_admin() ? get_the_ID() : absint( $_REQUEST['pledge_id'] ?? 0 );
-	$auth_token  = sanitize_text_field( $_REQUEST['auth_token'] ?? '' );
+	$pledge_id   = is_admin() ? get_the_ID() : absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only passed to the script; no state change.
+	$auth_token  = sanitize_text_field( wp_unslash( $_REQUEST['auth_token'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The token is the credential, validated by the server on use.
 	$script_data = array(
 		// The global ajaxurl is not set on the frontend.
 		'ajaxurl'      => admin_url( 'admin-ajax.php', 'relative' ),
@@ -587,8 +588,8 @@ function enqueue_assets() {
 	} else {
 		global $post;
 		if ( is_a( $post, 'WP_Post' ) ) {
-			$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 );
-			$auth_token = sanitize_text_field( $_REQUEST['auth_token'] ?? '' );
+			$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated with the auth token below.
+			$auth_token = sanitize_text_field( wp_unslash( $_REQUEST['auth_token'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The token is the credential being checked.
 			$can_manage = Auth\can_manage_pledge( $pledge_id, $auth_token );
 			if ( ! is_wp_error( $can_manage ) && has_shortcode( $post->post_content, '5ftf_pledge_form_manage' ) ) {
 				wp_enqueue_script( '5ftf-admin' );

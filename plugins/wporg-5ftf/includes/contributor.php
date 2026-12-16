@@ -344,7 +344,9 @@ function get_pledge_contributors_data( $pledge_id ) {
 					'displayName'   => $contributor->display_name,
 					'publishDate'   => get_the_date( '', $contributor_post ),
 					'resendLabel'   => __( 'Resend Confirmation', 'wporg-5ftf' ),
+					/* translators: %s: Contributor username. */
 					'removeConfirm' => sprintf( __( 'Remove %s from this pledge?', 'wporg-5ftf' ), $name ),
+					/* translators: %s: Contributor username. */
 					'removeLabel'   => sprintf( __( 'Remove %s', 'wporg-5ftf' ), $name ),
 				);
 			},
@@ -402,6 +404,7 @@ function get_contributor_user_ids( $contributor_posts ) {
 		WHERE user_login IN( $usernames_placeholders )
 	";
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Resolves many usernames in one query.
 	$user_ids = $wpdb->get_col(
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- phpcs is confused by the variable, but it does correctly prepare.
 		$wpdb->prepare( $query, $usernames )
@@ -795,6 +798,7 @@ function get_inactive_contributor_batch(): array {
 	$batch_size = 500; // This can be large because most users will be pruned later on.
 	$offset     = absint( get_option( '5ftf_inactive_contributors_offset', 0 ) );
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Batch read of the BuddyPress profile table, which has no API for this.
 	$user_xprofiles = $wpdb->get_results(
 		$wpdb->prepare(
 			'
@@ -1069,7 +1073,7 @@ function get_companies_for_contributors( array $usernames ): array {
 	";
 
 	// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- It is prepared, PHPCS just doesn't like $username_placeholders. That's necessary until https://core.trac.wordpress.org/ticket/54042 is merged, though.
-	$companies = $wpdb->get_results( $wpdb->prepare( $query, $usernames ) );
+	$companies = $wpdb->get_results( $wpdb->prepare( $query, $usernames ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off join of contributors to their pledges.
 
 	foreach ( $companies as $company ) {
 		$username_companies[ $company->username ][] = $company->company_name;

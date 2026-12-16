@@ -86,12 +86,14 @@ get_header();
 							<?php
 							echo wp_kses_post(
 								sprintf(
+									/* translators: 1: Organization name, 2: Number of contributors, 3: Number of hours, 4: Number of teams. */
 									__( '%1$s sponsors %2$s for a total of <strong>%3$s hours</strong> per week across <strong>%4$d teams</strong>.', 'wporg-5ftf' ),
 									get_the_title(),
-									sprintf(
-										_n( '<strong>%d contributor</strong>', '<strong>%d contributors</strong>', $contribution_data['contributors'], 'wporg-5ftf' ),
+									'<strong>' . sprintf(
+										/* translators: %d: Number of contributors. */
+										_n( '%d contributor', '%d contributors', $contribution_data['contributors'], 'wporg-5ftf' ),
 										number_format_i18n( absint( $contribution_data['contributors'] ) )
-									),
+									) . '</strong>',
 									number_format_i18n( absint( $contribution_data['hours'] ) ),
 									count( $contribution_data['teams'] )
 								)

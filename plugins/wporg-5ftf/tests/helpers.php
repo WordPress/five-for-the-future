@@ -15,9 +15,10 @@ function database_setup_before_class( WP_UnitTest_Factory $factory ): array {
 
 	$fixtures = array();
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Creates the test table.
 	$wpdb->query(
-		"
-		CREATE TABLE `bpmain_bp_xprofile_data` (
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- Creates the test table.
+		"CREATE TABLE `bpmain_bp_xprofile_data` (
 			`id` bigint unsigned NOT NULL AUTO_INCREMENT,
 			`field_id` bigint unsigned NOT NULL DEFAULT '0',
 			`user_id` bigint unsigned NOT NULL DEFAULT '0',
@@ -127,6 +128,7 @@ function database_set_up( array $user_ids ): void {
 
 	$wpdb->query( 'TRUNCATE TABLE `bpmain_bp_xprofile_data` ' );
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seeds the test table.
 	$wpdb->query(
 		$wpdb->prepare(
 			"
@@ -165,5 +167,5 @@ function database_set_up( array $user_ids ): void {
 function database_tear_down_after_class(): void {
 	global $wpdb;
 
-	$wpdb->query( 'DROP TABLE `bpmain_bp_xprofile_data` ' );
+	$wpdb->query( 'DROP TABLE `bpmain_bp_xprofile_data` ' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Drops the test table.
 }

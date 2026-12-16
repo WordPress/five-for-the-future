@@ -22,11 +22,13 @@ use WP_Post;
 			<?php
 			if ( $is_new_pledge ) {
 				printf(
+					/* translators: %s: URL of the pledge directory. */
 					wp_kses_post( __( 'Thank you for confirming your address! We’ve emailed confirmation links to the contributors you mentioned, and your pledge will show up in <a href="%s">the directory</a> once one contributor confirms their participation.', 'wporg-5ftf' ) ),
 					esc_url( $directory_url )
 				);
 			} else {
 				printf(
+					/* translators: %s: URL of the pledge directory. */
 					wp_kses_post( __( 'Thank you for confirming your address! If you have confirmed contributors, your pledge is visible in <a href="%s">the directory</a> again. Otherwise, your pledge will show up once one contributor confirms their participation.', 'wporg-5ftf' ) ),
 					esc_url( $directory_url )
 				);
@@ -39,6 +41,7 @@ use WP_Post;
 				<?php
 				echo wp_kses_post(
 					sprintf(
+						/* translators: %s: Link to the pledge. */
 						__( 'In the meantime, your pledge will be visible here: %s', 'wporg-5ftf' ),
 						sprintf(
 							'<a href="%1$s">%1$s</a>',

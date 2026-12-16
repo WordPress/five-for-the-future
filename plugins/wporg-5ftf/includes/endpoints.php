@@ -44,6 +44,7 @@ function manage_contributors_handler() {
 			wp_send_json(
 				array(
 					'success' => true,
+					/* translators: %s: Contributor username. */
 					'message' => sprintf( __( 'Confirmation email sent to %s.', 'wporg-5ftf' ), $contributor->post_title ),
 				)
 			);
@@ -63,7 +64,8 @@ function manage_contributors_handler() {
 			break;
 
 		case 'add-contributor':
-			$new_contributors = Contributor\parse_contributors( $_POST['contributors'], $pledge->ID );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each username is sanitized in parse_contributors().
+			$new_contributors = Contributor\parse_contributors( wp_unslash( $_POST['contributors'] ?? '' ), $pledge->ID );
 			if ( is_wp_error( $new_contributors ) ) {
 				wp_send_json(
 					array(
@@ -152,6 +154,7 @@ function send_manage_email_handler() {
 		}
 	} else {
 		$error_message = sprintf(
+			/* translators: %s: URL of the contact page. */
 			__( 'That’s not the address that we have for this pledge. If you don’t know the email associated with this pledge, <a href="%s">please contact us for help.</a>', 'wporg-5ftf' ),
 			get_permalink( get_page_by_path( 'report' ) )
 		);
