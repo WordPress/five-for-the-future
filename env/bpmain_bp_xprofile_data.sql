@@ -18,6 +18,7 @@ SET time_zone = "+00:00";
 -- Table structure for table `bpmain_bp_xprofile_data`
 --
 
+DROP TABLE IF EXISTS `bpmain_bp_xprofile_data`;
 CREATE TABLE `bpmain_bp_xprofile_data` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `field_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,

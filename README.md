@@ -50,14 +50,8 @@ In order to contribute with code changes, you'll want to set up a local environm
 If you're using a different local environment, or don't want to use wp-env, you can skip that step and just replace `wp-content` with this repo, so that the themes and plugins are in the correct places.
 
 
-### Configuring the site
-
-1. Login to your site and activate the "Five for the Future" theme and plugin.
-
-
 ### Setting up default data
 
-1. Save your permalinks: `Settings > Permalinks`.
 1. Configure your first pledge.
 	1. Visit `Five for the future > Pledges`.
 	1. Add `Administrator Email Address` -> Any address.
