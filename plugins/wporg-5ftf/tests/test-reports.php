@@ -21,11 +21,13 @@ class Test_Reports extends WP_UnitTestCase {
 	 */
 	protected function create_pledge( string $typed_name ): WP_Post {
 		$name      = sanitize_meta( PledgeMeta\META_PREFIX . 'org-name', $typed_name, 'post', Pledge\CPT_ID );
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-			'post_title'  => $name,
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+				'post_title'  => $name,
+			)
+		);
 
 		return get_post( $pledge_id );
 	}
@@ -81,12 +83,14 @@ class Test_Reports extends WP_UnitTestCase {
 		$pledge = $this->create_pledge( $typed_name );
 		$user   = get_userdata( 1 );
 
-		$contributor_id = self::factory()->post->create( array(
-			'post_type'   => Contributor\CPT_ID,
-			'post_status' => 'publish',
-			'post_parent' => $pledge->ID,
-			'post_title'  => $user->user_login,
-		) );
+		$contributor_id = self::factory()->post->create(
+			array(
+				'post_type'   => Contributor\CPT_ID,
+				'post_status' => 'publish',
+				'post_parent' => $pledge->ID,
+				'post_title'  => $user->user_login,
+			)
+		);
 		update_post_meta( $contributor_id, 'wporg_user_id', $user->ID );
 
 		$_GET['status'] = 'publish';
@@ -109,12 +113,14 @@ class Test_Reports extends WP_UnitTestCase {
 		$pledge = $this->create_pledge( 'Acme Inc' );
 		$user   = get_userdata( 1 );
 
-		$contributor_id = self::factory()->post->create( array(
-			'post_type'   => Contributor\CPT_ID,
-			'post_status' => 'publish',
-			'post_parent' => $pledge->ID,
-			'post_title'  => $user->user_login,
-		) );
+		$contributor_id = self::factory()->post->create(
+			array(
+				'post_type'   => Contributor\CPT_ID,
+				'post_status' => 'publish',
+				'post_parent' => $pledge->ID,
+				'post_title'  => $user->user_login,
+			)
+		);
 		update_post_meta( $contributor_id, 'wporg_user_id', $user->ID );
 		wp_delete_post( $pledge->ID, true );
 
