@@ -78,15 +78,14 @@ jobs:
         php-version: ['8.4']
 
     services:
-      mysql:
-        image: mysql:5.7@sha256:4bc6bc963e6d8443453676cae56536f4b8156d78bae03c0145cbe47c2aad73bb
+      mariadb:
+        image: mariadb:lts@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021 # 12.3.4
         env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: false
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: wcorg_test
+          MARIADB_ROOT_PASSWORD: root
         ports:
           - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+        # Checking every second lets the tests start as soon as the server accepts connections.
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=1s --health-timeout=5s --health-retries=30
 
     steps:
     - name: Checkout repository
