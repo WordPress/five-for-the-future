@@ -65,7 +65,7 @@ function enqueue_assets() {
  */
 function render_company_report_page() {
 
-	$status       = sanitize_title( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
+	$status       = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$pledge_limit = 500;
 
 	if ( ! in_array( $status, array( 'draft', '5ftf-deactivated', 'publish' ), true ) ) {
@@ -166,7 +166,7 @@ function render_company_report_page() {
  */
 function render_contributor_report_page() {
 
-	$status            = sanitize_title( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
+	$status            = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$contributor_limit = 1500;
 
 	if ( ! in_array( $status, array( 'pending', 'trash', 'publish' ), true ) ) {
