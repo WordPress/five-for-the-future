@@ -14,8 +14,6 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
 
     - name: Install Subversion
       run: |
@@ -39,7 +37,7 @@ jobs:
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '7.4'
+        php-version: '8.4'
         coverage: none
         tools: composer, cs2pr
 
@@ -48,11 +46,10 @@ jobs:
         composer install --prefer-dist --no-suggest --no-progress --no-ansi --no-interaction
         echo "${PWD}/mu-plugins/vendor/bin" >> $GITHUB_PATH
 
-    - name: Run PHPCS on changed files
-      run: |
-        touch $GITHUB_WORKSPACE/tmp.php
-        export CHANGED_FILES=$(git diff --name-only --diff-filter=AM remotes/origin/${{ github.base_ref }} | tr '\n' ' ')
-        phpcs -q -n --report=checkstyle $GITHUB_WORKSPACE/tmp.php $(echo $CHANGED_FILES) | cs2pr
+    - name: Run PHPCS
+      # An explicit shell runs with pipefail, so PHPCS failing on its own still fails the step.
+      shell: bash
+      run: phpcs -q --report=checkstyle | cs2pr
 
   phpunit:
     name: PHP Unit Tests
@@ -62,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['7.4']
+        php-version: ['8.4']
 
     services:
       mysql:
