@@ -89,6 +89,24 @@ function get_meta_binding_value( $args, $block ) {
 				'fields'         => 'ids',
 			) );
 			$pledge_count              = $contributor_publish_query->found_posts;
+
+			if ( empty( $profile_data['hours_per_week'] ) ) {
+				if ( ! $pledge_count ) {
+					return '';
+				}
+
+				return esc_html( sprintf(
+					/* translators: %s is the number of organizations. */
+					_n(
+						'You’re affiliated with %s organization.',
+						'You’re affiliated with %s organizations.',
+						$pledge_count,
+						'wporg-5ftf'
+					),
+					number_format_i18n( $pledge_count )
+				) );
+			}
+
 			return wp_kses_data( sprintf(
 				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
 				_n(

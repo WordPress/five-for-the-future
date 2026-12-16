@@ -4,7 +4,6 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 
 /**
  * @var WP_Post $contributor_post
- * @var bool    $has_profile_data
  * @var WP_Post $pledge
  */
 
@@ -31,10 +30,10 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 			if ( 'publish' === $contributor_post->post_status ) {
 				echo esc_html( sprintf(
 					__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
-					date( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
+					gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
 				) );
 			} else {
-				echo esc_html_e( 'This organization would like to pledge your time', 'wporg-5ftf' );
+				esc_html_e( 'This organization would like to list you as an affiliated contributor.', 'wporg-5ftf' );
 			}
 			?>
 		</p>
@@ -52,9 +51,6 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 					class="button button-default"
 					name="join_organization"
 					value="Join Organization"
-					<?php if ( ! $has_profile_data ) : ?>
-						disabled="disabled"
-					<?php endif; ?>
 				/>
 
 				<input
