@@ -169,4 +169,36 @@ class Test_XProfile extends WP_UnitTestCase {
 		$this->assertSame( 2, $data['contributors'] );
 		$this->assertSame( 75, $data['hours'] );
 	}
+
+	/**
+	 * A contributor needs both hours and teams to be counted, the same as in the stats. Someone with only one of
+	 * them isn't counted, and neither are their hours or teams.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\XProfile\get_aggregate_contributor_data_for_pledge
+	 */
+	public function test_contributor_needs_hours_and_teams_to_be_counted(): void {
+		global $wpdb;
+
+		$tenup  = self::$pledges['10up'];
+		$andrea = self::$users['andrea'];
+		$caleb  = self::$users['caleb'];
+
+		// Andrea only has teams, and Caleb only has hours.
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array(
+			'user_id'  => $andrea->ID,
+			'field_id' => XProfile\FIELD_IDS['hours_per_week'],
+		) );
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array(
+			'user_id'  => $caleb->ID,
+			'field_id' => XProfile\FIELD_IDS['team_names'],
+		) );
+
+		$this->add_confirmed_contributors( $tenup, array( self::$users['jane'], $andrea, $caleb ) );
+
+		$data = XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID );
+
+		$this->assertSame( 1, $data['contributors'] );
+		$this->assertSame( 40, $data['hours'] );
+		$this->assertSame( array( 'Core Team' ), $data['teams'] );
+	}
 }
