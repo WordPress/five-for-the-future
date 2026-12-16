@@ -12,11 +12,13 @@ use WP_Post, WP_Error;
 defined( 'WPINC' ) || die();
 
 const META_PREFIX = FiveForTheFuture\PREFIX . '_';
+const SAVE_ERROR_KEY = FiveForTheFuture\PREFIX . '_pledge_save_error_';
 
 add_action( 'init', __NAMESPACE__ . '\register_pledge_meta' );
 add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
 add_action( 'admin_init', __NAMESPACE__ . '\add_meta_boxes' );
 add_action( 'save_post', __NAMESPACE__ . '\save_pledge', 10, 2 );
+add_action( 'admin_notices', __NAMESPACE__ . '\render_save_error' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'transition_post_status', __NAMESPACE__ . '\maybe_update_single_cached_pledge_data', 10, 3 );
@@ -280,13 +282,22 @@ function save_pledge( $pledge_id, $pledge ) {
 	}
 
 	$submitted_meta = PledgeForm\get_form_submission();
-
-	if ( is_wp_error( has_required_pledge_meta( $submitted_meta, $context ) ) ) {
-		return;
-	}
+	$error          = has_required_pledge_meta( $submitted_meta, $context );
 
 	// The wp-admin screen reaches this without passing through `check_invalid_submission()`.
-	if ( PledgeForm\submission_has_shortcode( $submitted_meta ) ) {
+	if ( ! is_wp_error( $error ) && PledgeForm\submission_has_shortcode( $submitted_meta ) ) {
+		$error = new WP_Error(
+			'shortcode_in_submission',
+			__( 'The organization name and description cannot contain shortcodes. Please remove them and submit again.', 'wporg-5ftf' )
+		);
+	}
+
+	if ( is_wp_error( $error ) ) {
+		// The front end form shows its own errors, but wp-admin would still say "Post updated.".
+		if ( 'update' === $context ) {
+			report_save_error( $error );
+		}
+
 		return;
 	}
 
@@ -299,6 +310,50 @@ function save_pledge( $pledge_id, $pledge ) {
 			get_page_by_path( 'manage-pledge' )->ID
 		);
 	}
+}
+
+/**
+ * Tell the admin why the pledge fields were not saved from the wp-admin edit screen.
+ *
+ * Core redirects with its "Post updated." message either way, so that message is dropped and the reasons are
+ * shown on the next screen instead.
+ *
+ * @param WP_Error $error
+ *
+ * @return void
+ */
+function report_save_error( WP_Error $error ) {
+	set_transient( SAVE_ERROR_KEY . get_current_user_id(), $error->get_error_messages(), MINUTE_IN_SECONDS );
+
+	add_filter( 'redirect_post_location', function ( $location ) {
+		return remove_query_arg( 'message', $location );
+	} );
+}
+
+/**
+ * Show the reasons from `report_save_error()` once.
+ *
+ * @return void
+ */
+function render_save_error() {
+	$key      = SAVE_ERROR_KEY . get_current_user_id();
+	$messages = get_transient( $key );
+
+	if ( ! $messages ) {
+		return;
+	}
+
+	delete_transient( $key );
+	?>
+	<div class="notice notice-error">
+		<p><?php esc_html_e( 'The pledge details were not saved:', 'wporg-5ftf' ); ?></p>
+		<ul>
+			<?php foreach ( $messages as $message ) : ?>
+				<li><?php echo wp_kses( $message, array( 'code' => array() ) ); ?></li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
+	<?php
 }
 
 /**
