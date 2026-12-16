@@ -16,7 +16,7 @@ add_action( 'admin_init', __NAMESPACE__ . '\add_log_meta_box' );
 add_action( 'save_post_' . Pledge\CPT_ID, __NAMESPACE__ . '\capture_save_post', 99, 3 );
 add_action( 'updated_postmeta', __NAMESPACE__ . '\capture_updated_postmeta', 99, 4 );
 add_action( 'added_post_meta', __NAMESPACE__ . '\capture_added_post_meta', 99, 4 );
-add_action( 'deleted_post_meta', __NAMESPACE__ . '\capture_deleted_post_meta', 99, 4 );
+add_action( 'deleted_post_meta', __NAMESPACE__ . '\capture_deleted_post_meta', 99, 3 );
 add_action( 'transition_post_status', __NAMESPACE__ . '\capture_transition_post_status', 99, 3 );
 add_action( FiveForTheFuture\PREFIX . '_add_pledge_contributors', __NAMESPACE__ . '\capture_add_pledge_contributors', 99, 3 );
 add_action( FiveForTheFuture\PREFIX . '_remove_contributor', __NAMESPACE__ . '\capture_remove_contributor', 99, 3 );
@@ -89,13 +89,16 @@ function get_pledge_log( $pledge_id ) {
 		return array();
 	}
 
-	usort( $log, function ( $a, $b ) {
-		if ( $a['timestamp'] === $b['timestamp'] ) {
-			return 0;
-		}
+	usort(
+		$log,
+		function ( $a, $b ) {
+			if ( $a['timestamp'] === $b['timestamp'] ) {
+				return 0;
+			}
 
-		return ( $a['timestamp'] < $b['timestamp'] ) ? -1 : 1;
-	} );
+			return ( $a['timestamp'] < $b['timestamp'] ) ? -1 : 1;
+		}
+	);
 
 	return $log;
 }
@@ -209,11 +212,10 @@ function capture_updated_postmeta( $meta_id, $object_id, $meta_key, $meta_value 
  * @param array  $meta_ids   An array of deleted metadata entry IDs.
  * @param int    $object_id  Post ID.
  * @param string $meta_key   Meta key.
- * @param mixed  $meta_value Meta value.
  *
  * @return void
  */
-function capture_deleted_post_meta( $meta_ids, $object_id, $meta_key, $meta_value ) {
+function capture_deleted_post_meta( $meta_ids, $object_id, $meta_key ) {
 	$post_type = get_post_type( $object_id );
 
 	if ( Pledge\CPT_ID !== $post_type ) {
@@ -403,7 +405,7 @@ function capture_email_result( $to, $subject, $message, $headers, $result, $pled
 /**
  * Capture the results of an attempt to send an email.
  */
-function capture_pledge_deactivation( int $pledge_id, bool $notify, string $reason, /* mixed */ $result ): void {
+function capture_pledge_deactivation( int $pledge_id, bool $notify, string $reason, /* mixed */ $result ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Used through compact() below.
 	add_log_entry(
 		$pledge_id,
 		'deactivated_pledge',

@@ -13,7 +13,8 @@ $contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block-
 	<?php echo get_block_wrapper_attributes(); // phpcs:ignore ?>
 >
 	<ul class="team-grid">
-		<?php foreach ( $contribution_data['teams'] as $team ) :
+		<?php
+		foreach ( $contribution_data['teams'] as $team ) :
 			$badge_classes = XProfile\get_association_classes( $team );
 			?>
 			<li>

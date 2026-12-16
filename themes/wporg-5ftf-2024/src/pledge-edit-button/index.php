@@ -29,13 +29,12 @@ function init() {
 /**
  * Render the block content.
  *
- * @param array    $attributes Block attributes.
- * @param string   $content    Block default content.
- * @param WP_Block $block      Block instance.
+ * @param array  $attributes Block attributes.
+ * @param string $content    Block default content.
  *
  * @return string Returns the block markup.
  */
-function render( $attributes, $content, $block ) {
+function render( $attributes, $content ) {
 	ob_start();
 	do_action( 'pledge_footer' );
 	$content = ob_get_clean();
@@ -44,7 +43,7 @@ function render( $attributes, $content, $block ) {
 	$html->next_tag( 'button' );
 	$html->add_class( 'wp-block-button__link' );
 
-	$wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'wp-block-button is-style-outline is-small' ]);
+	$wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'wp-block-button is-style-outline is-small' ] );
 	return sprintf(
 		'<div %s>%s</div>',
 		$wrapper_attributes,

@@ -147,7 +147,8 @@ function send_contributor_removed_email( $pledge_id, $contributor ) {
 	$subject     = "Removed from $pledge_name Five for the Future pledge";
 	$user        = get_user_by( 'login', $contributor->post_title );
 
-	$message = sprintf( '
+	$message = sprintf(
+		'
 		Howdy %1$s,
 
 		This email is to notify you that your WordPress.org contributor profile is no longer linked to %2$s’s Five for the Future pledge. If this is unexpected news, it’s best to reach out directly to %2$s with questions.
@@ -234,13 +235,17 @@ function send_contributor_inactive_email( array $contributor ): bool {
 	$name    = empty( $contributor['first_name'] ) ? '@' . $contributor['user_nicename'] : $contributor['first_name'];
 	$subject = 'Please update your Five for the Future pledge';
 
-	$short_team_names = array_map( function ( $team ) {
-		$team = str_replace( 'Team', '', $team );
+	$short_team_names = array_map(
+		function ( $team ) {
+			$team = str_replace( 'Team', '', $team );
 
-		return trim( $team );
-	}, $contributor['team_names'] );
+			return trim( $team );
+		},
+		$contributor['team_names']
+	);
 
-	$message = sprintf( "
+	$message = sprintf(
+		"
 		Hi %s, a while ago you pledged to contribute %d %s a week to the %s %s:
 
 		https://profiles.wordpress.org/%s

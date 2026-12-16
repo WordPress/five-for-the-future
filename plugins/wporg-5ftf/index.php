@@ -23,7 +23,7 @@ add_action( 'plugins_loaded', __NAMESPACE__ . '\load' );
  * Include the rest of the plugin.
  */
 function load() {
-	$running_unit_tests = isset( $_SERVER['_'] ) && false !== strpos( $_SERVER['_'], 'phpunit' );
+	$running_unit_tests = isset( $_SERVER['_'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_SERVER['_'] ) ), 'phpunit' );
 
 	require_once get_includes_path() . 'authentication.php';
 	require_once get_includes_path() . 'contributor.php';

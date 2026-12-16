@@ -7,6 +7,7 @@
  */
 
 namespace WordPressdotorg\Theme\FiveForTheFuture_2024\Pledge_Contributors;
+
 const TRUNCATED_MAX = 15;
 
 defined( 'WPINC' ) || die();

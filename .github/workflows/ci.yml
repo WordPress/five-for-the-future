@@ -5,17 +5,28 @@ on:
   push:
     branches: [production]
 
+# Pushing a fixup cancels the superseded pull request run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Jobs get only the permissions they ask for.
+permissions: {}
+
 jobs:
   phpcs:
     name: PHP CodeSniffer
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        fetch-depth: 0
+        persist-credentials: false
 
     - name: Install Subversion
       run: |
@@ -24,10 +35,10 @@ jobs:
 
     - name: Get Composer cache directory
       id: composer-cache
-      run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
     - name: Set up Composer caching
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       env:
         cache-name: cache-composer-dependencies
       with:
@@ -37,36 +48,38 @@ jobs:
           ${{ runner.os }}-composer-
 
     - name: Set up PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
-        php-version: '7.4'
+        php-version: '8.4'
         coverage: none
         tools: composer, cs2pr
 
     - name: Install Composer dependencies
       run: |
         composer install --prefer-dist --no-suggest --no-progress --no-ansi --no-interaction
-        echo "${PWD}/mu-plugins/vendor/bin" >> $GITHUB_PATH
+        echo "${PWD}/mu-plugins/vendor/bin" >> "$GITHUB_PATH"
 
-    - name: Run PHPCS on changed files
-      run: |
-        touch $GITHUB_WORKSPACE/tmp.php
-        export CHANGED_FILES=$(git diff --name-only --diff-filter=AM remotes/origin/${{ github.base_ref }} | tr '\n' ' ')
-        phpcs -q -n --report=checkstyle $GITHUB_WORKSPACE/tmp.php $(echo $CHANGED_FILES) | cs2pr
+    - name: Run PHPCS
+      # An explicit shell runs with pipefail, so PHPCS failing on its own still fails the step.
+      shell: bash
+      run: phpcs -q --report=checkstyle | cs2pr
 
   phpunit:
     name: PHP Unit Tests
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['7.4']
+        php-version: ['8.4']
 
     services:
       mysql:
-        image: mysql:5.7
+        image: mysql:5.7@sha256:4bc6bc963e6d8443453676cae56536f4b8156d78bae03c0145cbe47c2aad73bb
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: false
           MYSQL_ROOT_PASSWORD: root
@@ -76,7 +89,10 @@ jobs:
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Install Subversion
       run: |
@@ -85,10 +101,10 @@ jobs:
 
     - name: Get Composer cache directory
       id: composer-cache
-      run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
     - name: Set up Composer caching
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       env:
         cache-name: cache-composer-dependencies
       with:
@@ -98,7 +114,7 @@ jobs:
           ${{ runner.os }}-composer-
 
     - name: Set up PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
         php-version: ${{ matrix.php-version }}
         coverage: none
@@ -107,7 +123,7 @@ jobs:
     - name: Install Composer dependencies
       run: |
         composer install --prefer-dist --no-suggest --no-progress --no-ansi --no-interaction
-        echo "${PWD}/mu-plugins/vendor/bin" >> $GITHUB_PATH
+        echo "${PWD}/mu-plugins/vendor/bin" >> "$GITHUB_PATH"
 
     - name: Install WordPress
       run: |

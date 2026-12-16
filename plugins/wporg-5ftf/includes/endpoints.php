@@ -8,10 +8,10 @@ namespace WordPressDotOrg\FiveForTheFuture\Endpoints;
 use WordPressDotOrg\FiveForTheFuture\{ Auth, Contributor, Email };
 use const WordPressDotOrg\FiveForTheFuture\PledgeMeta\META_PREFIX;
 
-add_action( 'wp_ajax_manage-contributors',        __NAMESPACE__ . '\manage_contributors_handler' );
+add_action( 'wp_ajax_manage-contributors', __NAMESPACE__ . '\manage_contributors_handler' );
 add_action( 'wp_ajax_nopriv_manage-contributors', __NAMESPACE__ . '\manage_contributors_handler' );
 
-add_action( 'wp_ajax_send-manage-email',        __NAMESPACE__ . '\send_manage_email_handler' );
+add_action( 'wp_ajax_send-manage-email', __NAMESPACE__ . '\send_manage_email_handler' );
 add_action( 'wp_ajax_nopriv_send-manage-email', __NAMESPACE__ . '\send_manage_email_handler' );
 
 /**
@@ -29,20 +29,25 @@ function manage_contributors_handler() {
 	$pledge         = get_post( $pledge_id );
 
 	if ( is_wp_error( $authenticated ) ) {
-		wp_send_json( array(
-			'success' => false,
-			'message' => __( 'Sorry, you don’t have permissions to do that.', 'wporg-5ftf' ),
-		) );
+		wp_send_json(
+			array(
+				'success' => false,
+				'message' => __( 'Sorry, you don’t have permissions to do that.', 'wporg-5ftf' ),
+			)
+		);
 	}
 
 	switch ( $action ) {
 		case 'resend-contributor-confirmation':
 			$contributor = require_pledge_contributor( $pledge_id, $contributor_id );
 			Email\send_contributor_confirmation_emails( $pledge_id, $contributor->ID );
-			wp_send_json( array(
-				'success' => true,
-				'message' => sprintf( __( 'Confirmation email sent to %s.', 'wporg-5ftf' ), $contributor->post_title ),
-			) );
+			wp_send_json(
+				array(
+					'success' => true,
+					/* translators: %s: Contributor username. */
+					'message' => sprintf( __( 'Confirmation email sent to %s.', 'wporg-5ftf' ), $contributor->post_title ),
+				)
+			);
 			break;
 
 		case 'remove-contributor':
@@ -50,19 +55,24 @@ function manage_contributors_handler() {
 
 			// Trash contributor.
 			Contributor\remove_contributor( $contributor->ID );
-			wp_send_json( array(
-				'success'      => true,
-				'contributors' => Contributor\get_pledge_contributors_data( $pledge_id ),
-			) );
+			wp_send_json(
+				array(
+					'success'      => true,
+					'contributors' => Contributor\get_pledge_contributors_data( $pledge_id ),
+				)
+			);
 			break;
 
 		case 'add-contributor':
-			$new_contributors = Contributor\parse_contributors( $_POST['contributors'], $pledge->ID );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each username is sanitized in parse_contributors().
+			$new_contributors = Contributor\parse_contributors( wp_unslash( $_POST['contributors'] ?? '' ), $pledge->ID );
 			if ( is_wp_error( $new_contributors ) ) {
-				wp_send_json( array(
-					'success' => false,
-					'message' => $new_contributors->get_error_message(),
-				) );
+				wp_send_json(
+					array(
+						'success' => false,
+						'message' => $new_contributors->get_error_message(),
+					)
+				);
 			}
 
 			$contributor_ids = Contributor\add_pledge_contributors( $pledge_id, $new_contributors );
@@ -75,10 +85,12 @@ function manage_contributors_handler() {
 			// Fetch all contributors, now that the new ones have been added.
 			$contributors = Contributor\get_pledge_contributors_data( $pledge_id );
 
-			wp_send_json( array(
-				'success'      => true,
-				'contributors' => $contributors,
-			) );
+			wp_send_json(
+				array(
+					'success'      => true,
+					'contributors' => $contributors,
+				)
+			);
 			break;
 	}
 
@@ -104,10 +116,12 @@ function require_pledge_contributor( $pledge_id, $contributor_id ) {
 		|| Contributor\CPT_ID !== $contributor->post_type
 		|| (int) $contributor->post_parent !== (int) $pledge_id
 	) {
-		wp_send_json( array(
-			'success' => false,
-			'message' => __( 'Sorry, you don’t have permissions to do that.', 'wporg-5ftf' ),
-		) );
+		wp_send_json(
+			array(
+				'success' => false,
+				'message' => __( 'Sorry, you don’t have permissions to do that.', 'wporg-5ftf' ),
+			)
+		);
 	}
 
 	return $contributor;
@@ -140,6 +154,7 @@ function send_manage_email_handler() {
 		}
 	} else {
 		$error_message = sprintf(
+			/* translators: %s: URL of the contact page. */
 			__( 'That’s not the address that we have for this pledge. If you don’t know the email associated with this pledge, <a href="%s">please contact us for help.</a>', 'wporg-5ftf' ),
 			get_permalink( get_page_by_path( 'report' ) )
 		);

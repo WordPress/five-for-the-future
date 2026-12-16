@@ -28,6 +28,7 @@ $allowed_html = array_merge(
 );
 
 $more_text = sprintf(
+	/* translators: 1: Pledge URL, 2: Pledge title. */
 	__( '&hellip; <a href="%1$s">continue reading <span class="screen-reader-text">%2$s</span></a>', 'wporg-5ftf' ),
 	esc_url( get_permalink() ),
 	esc_html( get_the_title() )
@@ -41,6 +42,7 @@ $total_hours = $pledge->{ PledgeMeta\META_PREFIX . 'pledge-total-hours' };
 
 $contributor_title = sprintf(
 	esc_html(
+		/* translators: 1: Pledge title, 2: Number of hours per week. */
 		_n( '%1$s has pledged %2$d hour a week', '%1$s has pledged %2$d hours a week', $total_hours, 'wporg-5ftf' )
 	),
 	wp_kses_post( get_the_title() ),

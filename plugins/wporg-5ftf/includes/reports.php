@@ -1,5 +1,4 @@
 <?php
-
 /**
  * List of contributors and useful stats around it.
  */
@@ -15,7 +14,7 @@ use WP_Query;
 defined( 'WPINC' ) || die();
 
 add_action( 'admin_menu', __NAMESPACE__ . '\add_admin_pages' );
-add_action( 'admin_enqueue_scripts',  __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'admin_init', __NAMESPACE__ . '\export_csv' );
 add_action( 'admin_init', __NAMESPACE__ . '\export_contributors_csv' );
 
@@ -55,7 +54,7 @@ function enqueue_assets() {
 
 	if ( is_admin() ) {
 		$current_page = get_current_screen();
-		if ( ( '5ftf_pledge_page_5ftf_company_report' == $current_page->id ) || ( '5ftf_pledge_page_5ftf_contributor_report' == $current_page->id ) ) {
+		if ( ( '5ftf_pledge_page_5ftf_company_report' === $current_page->id ) || ( '5ftf_pledge_page_5ftf_contributor_report' === $current_page->id ) ) {
 			wp_enqueue_style( '5ftf-admin' );
 		}
 	}
@@ -66,20 +65,22 @@ function enqueue_assets() {
  */
 function render_company_report_page() {
 
-	$status       = sanitize_title( $_GET['status'] );
+	$status       = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$pledge_limit = 500;
 
-	if ( ! in_array( $status, array( 'draft', '5ftf-deactivated', 'publish' ) ) ) {
+	if ( ! in_array( $status, array( 'draft', '5ftf-deactivated', 'publish' ), true ) ) {
 		$status = 'all';
 	}
 
-	$pledges = get_posts( array(
-		'post_type'      => '5ftf_pledge',
-		'post_status'    => $status,
-		'posts_per_page' => $pledge_limit, // set to avoid unexpected memory overuse.
-		'orderby'        => 'post_title',
-		'order'          => 'ASC',
-	) );
+	$pledges = get_posts(
+		array(
+			'post_type'      => '5ftf_pledge',
+			'post_status'    => $status,
+			'posts_per_page' => $pledge_limit, // set to avoid unexpected memory overuse.
+			'orderby'        => 'post_title',
+			'order'          => 'ASC',
+		)
+	);
 
 	// Add visible warning on page if we hit the upper limit of the query.
 	if ( count( $pledges ) === $pledge_limit ) {
@@ -147,7 +148,7 @@ function render_company_report_page() {
 		echo ' <td>' . esc_html( $teams ) . '</td>';
 		echo ' <td>' . esc_html( $company_url ) . '</td>';
 		echo ' <td>' . esc_html( $pledge->guid ) . '</td>';
-		echo ' <td>' . esc_html( $email ). '</td>';
+		echo ' <td>' . esc_html( $email ) . '</td>';
 		echo ' <td>' . esc_html( $date_created ) . '</td>';
 		echo ' <td>' . esc_html( $date_modified ) . '</td>';
 		echo '</tr>';
@@ -165,20 +166,22 @@ function render_company_report_page() {
  */
 function render_contributor_report_page() {
 
-	$status            = sanitize_title( $_GET['status'] ?? '' );
+	$status            = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only filters the report view.
 	$contributor_limit = 1500;
 
-	if ( ! in_array( $status, array( 'pending', 'trash', 'publish' ) ) ) {
+	if ( ! in_array( $status, array( 'pending', 'trash', 'publish' ), true ) ) {
 		$status = 'all';
 	}
 
-	$contributors = get_posts( array(
-		'post_type'      => '5ftf_contributor',
-		'post_status'    => $status,
-		'posts_per_page' => $contributor_limit, // set to avoid unexpected memory overuse.
-		'orderby'        => 'post_title',
-		'order'          => 'ASC',
-	) );
+	$contributors = get_posts(
+		array(
+			'post_type'      => '5ftf_contributor',
+			'post_status'    => $status,
+			'posts_per_page' => $contributor_limit, // set to avoid unexpected memory overuse.
+			'orderby'        => 'post_title',
+			'order'          => 'ASC',
+		)
+	);
 
 	// Add visible warning on page if we hit the upper limit of the query.
 	if ( count( $contributors ) === $contributor_limit ) {
@@ -263,20 +266,22 @@ function export_csv() {
 	if (
 		! isset( $_POST['wporg-5ftf-cr'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_company_report' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_company_report' )
 	) {
 		return;
 	}
 
-	$status = $_POST['status'];
+	$status = sanitize_key( wp_unslash( $_POST['status'] ?? '' ) );
 
 	$data = get_transient( 'wporg_5ftf_company_report_' . $status );
 
-	$exporter = new Export_CSV( array(
-		'filename' => 'company-report-' . $status,
-		'headers'  => array( 'Company', 'Status', 'Hours', 'Contributors', 'Users', 'Teams', 'Company URL', 'Pledge URL', 'Email', 'Created', 'Last updated' ),
-		'data'     => $data,
-	) );
+	$exporter = new Export_CSV(
+		array(
+			'filename' => 'company-report-' . $status,
+			'headers'  => array( 'Company', 'Status', 'Hours', 'Contributors', 'Users', 'Teams', 'Company URL', 'Pledge URL', 'Email', 'Created', 'Last updated' ),
+			'data'     => $data,
+		)
+	);
 
 	$exporter->emit_file();
 }
@@ -289,20 +294,22 @@ function export_contributors_csv() {
 	if (
 		! isset( $_POST['wporg-5ftf-contr'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_contributor_report' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_contributor_report' )
 	) {
 		return;
 	}
 
-	$status = $_POST['status'];
+	$status = sanitize_key( wp_unslash( $_POST['status'] ?? '' ) );
 
 	$data = get_transient( 'wporg_5ftf_contributor_report_' . $status );
 
-	$exporter = new Export_CSV( array(
-		'filename' => 'contributor-report-' . $status,
-		'headers'  => array( 'User id', 'Username', 'Company', 'Hours', 'Teams', 'Full Name', 'Email', 'Last Login', 'Status' ),
-		'data'     => $data,
-	) );
+	$exporter = new Export_CSV(
+		array(
+			'filename' => 'contributor-report-' . $status,
+			'headers'  => array( 'User id', 'Username', 'Company', 'Hours', 'Teams', 'Full Name', 'Email', 'Last Login', 'Status' ),
+			'data'     => $data,
+		)
+	);
 
 	$exporter->emit_file();
 }

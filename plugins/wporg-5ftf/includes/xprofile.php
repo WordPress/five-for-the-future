@@ -36,14 +36,17 @@ function get_all_xprofile_contributor_hours_teams(): array {
 	// A better alternative might be to add a cron job to delete rows from `bpmain_bp_xprofile_data` where
 	// `hours_per_week` is < 1, or `teams_names` is a (serialized) empty array. BuddyPress saves those as
 	// values rather than deleting them, and that significantly increases the number of rows returned.
-	$users = $wpdb->get_results( $wpdb->prepare( '
+	$users = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- BuddyPress xprofile table with no API on this network.
+		$wpdb->prepare(
+			'
 		SELECT user_id, GROUP_CONCAT( field_id ) AS field_ids, GROUP_CONCAT( value ) AS field_values
 		FROM `bpmain_bp_xprofile_data`
 		WHERE field_id IN ( %d, %d )
 		GROUP BY user_id',
-		FIELD_IDS['hours_per_week'],
-		FIELD_IDS['team_names']
-	) );
+			FIELD_IDS['hours_per_week'],
+			FIELD_IDS['team_names']
+		)
+	);
 
 	$field_names = array_flip( FIELD_IDS );
 
@@ -114,7 +117,9 @@ function get_xprofile_contribution_data( array $user_ids ) {
 		return array();
 	}
 
-	$sql = $wpdb->prepare( '
+	// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder -- Deliberately unquoted lists of absint() IDs.
+	$sql = $wpdb->prepare(
+		'
 		SELECT user_id, field_id, value
 		FROM bpmain_bp_xprofile_data
 		WHERE user_id IN ( %1$s )
@@ -122,8 +127,9 @@ function get_xprofile_contribution_data( array $user_ids ) {
 		implode( ', ', array_map( 'absint', $user_ids ) ),
 		implode( ', ', array_map( 'absint', array_values( FIELD_IDS ) ) )
 	);
+	// phpcs:enable WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder
 
-	return $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL -- prepare called above.
+	return $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; BuddyPress xprofile table with no API on this network.
 }
 
 /**
@@ -238,27 +244,31 @@ function get_aggregate_contributor_data_for_pledge( $pledge_id ) {
 		'teams'        => array(),
 	);
 
-	$aggregate_data = array_reduce( $data, function ( $carry, $item ) use ( $pledge_id, $splits ) {
-		switch ( $item['field_id'] ) {
-			case FIELD_IDS['hours_per_week']:
-				$hours = absint( $item['value'] );
+	$aggregate_data = array_reduce(
+		$data,
+		function ( $carry, $item ) use ( $pledge_id, $splits ) {
+			switch ( $item['field_id'] ) {
+				case FIELD_IDS['hours_per_week']:
+					$hours = absint( $item['value'] );
 
-				// When the contributor splits their total, only the hours they give through this pledge count.
-				if ( isset( $splits[ $item['user_id'] ] ) ) {
-					$hours = min( $hours, absint( $splits[ $item['user_id'] ][ $pledge_id ] ?? 0 ) );
-				}
+					// When the contributor splits their total, only the hours they give through this pledge count.
+					if ( isset( $splits[ $item['user_id'] ] ) ) {
+						$hours = min( $hours, absint( $splits[ $item['user_id'] ][ $pledge_id ] ?? 0 ) );
+					}
 
-				$carry['hours'] += $hours;
-				break;
+					$carry['hours'] += $hours;
+					break;
 
-			case FIELD_IDS['team_names']:
-				$value          = (array) maybe_unserialize( $item['value'] );
-				$carry['teams'] = array_merge( $carry['teams'], $value );
-				break;
-		}
+				case FIELD_IDS['team_names']:
+					$value          = (array) maybe_unserialize( $item['value'] );
+					$carry['teams'] = array_merge( $carry['teams'], $value );
+					break;
+			}
 
-		return $carry;
-	}, $initial );
+			return $carry;
+		},
+		$initial
+	);
 
 	$aggregate_data['teams'] = array_map(
 		function ( $team ) {
@@ -294,7 +304,7 @@ function get_contributor_user_data( $user_id ) {
 	);
 
 	foreach ( $raw_data as $datum ) {
-		$key = array_search( $datum['field_id'], FIELD_IDS );
+		$key = array_search( $datum['field_id'], FIELD_IDS ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- The database returns numeric strings, the IDs are ints.
 
 		switch ( $key ) {
 			case 'hours_per_week':
@@ -320,16 +330,19 @@ function get_contributor_user_data( $user_id ) {
 function reset_contribution_data( $user_id ): void {
 	global $wpdb;
 
-	$wpdb->query( $wpdb->prepare( '
+	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- BuddyPress xprofile table with no API on this network.
+		$wpdb->prepare(
+			'
 		DELETE FROM `bpmain_bp_xprofile_data`
 		WHERE
 			user_id = %d AND
 			field_id IN ( %d, %d, %d )',
-		$user_id,
-		FIELD_IDS['sponsored'],
-		FIELD_IDS['hours_per_week'],
-		FIELD_IDS['team_names'],
-	) );
+			$user_id,
+			FIELD_IDS['sponsored'],
+			FIELD_IDS['hours_per_week'],
+			FIELD_IDS['team_names'],
+		)
+	);
 
 	wp_cache_add_global_groups( 'bp_xprofile_data' );
 	wp_cache_delete_multiple(

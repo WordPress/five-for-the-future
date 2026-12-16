@@ -9,7 +9,18 @@ defined( 'WPINC' ) || die();
  * @group xprofile
  */
 class Test_XProfile extends WP_UnitTestCase {
+	/**
+	 * Fixture users, keyed by username.
+	 *
+	 * @var WP_User[]
+	 */
 	protected static $users;
+
+	/**
+	 * Fixture pledges, keyed by organization.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pledges;
 
 	/**
@@ -49,10 +60,12 @@ class Test_XProfile extends WP_UnitTestCase {
 		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, wp_list_pluck( $users, 'user_login' ) );
 
 		foreach ( $contributor_ids as $contributor_id ) {
-			wp_update_post( array(
-				'ID'          => $contributor_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
 		}
 	}
 
@@ -87,11 +100,15 @@ class Test_XProfile extends WP_UnitTestCase {
 		$this->add_confirmed_contributors( $bluehost, array( $jane ) );
 
 		// Jane's profile total is 40: 10 for 10up, 25 for BlueHost and 5 of her own time.
-		update_user_meta( $jane->ID, 'wporg_5ftf_hours_breakdown', array(
-			$tenup->ID    => 10,
-			$bluehost->ID => 25,
-			'self'        => 5,
-		) );
+		update_user_meta(
+			$jane->ID,
+			'wporg_5ftf_hours_breakdown',
+			array(
+				$tenup->ID    => 10,
+				$bluehost->ID => 25,
+				'self'        => 5,
+			)
+		);
 
 		$this->assertSame( 45, XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID )['hours'] );
 		$this->assertSame( 25, XProfile\get_aggregate_contributor_data_for_pledge( $bluehost->ID )['hours'] );
@@ -108,10 +125,14 @@ class Test_XProfile extends WP_UnitTestCase {
 		$jane     = self::$users['jane'];
 		$this->add_confirmed_contributors( $tenup, array( $jane ) );
 
-		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array(
-			$bluehost->ID => 30,
-			'self'        => 10,
-		) );
+		update_user_meta(
+			$jane->ID,
+			XProfile\HOURS_SPLIT_META_KEY,
+			array(
+				$bluehost->ID => 30,
+				'self'        => 10,
+			)
+		);
 
 		$this->assertSame( 0, XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID )['hours'] );
 	}
@@ -126,10 +147,14 @@ class Test_XProfile extends WP_UnitTestCase {
 		$jane  = self::$users['jane'];
 		$this->add_confirmed_contributors( $tenup, array( $jane ) );
 
-		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array(
-			$tenup->ID => 0,
-			'self'     => 0,
-		) );
+		update_user_meta(
+			$jane->ID,
+			XProfile\HOURS_SPLIT_META_KEY,
+			array(
+				$tenup->ID => 0,
+				'self'     => 0,
+			)
+		);
 
 		$this->assertSame( 40, XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID )['hours'] );
 	}

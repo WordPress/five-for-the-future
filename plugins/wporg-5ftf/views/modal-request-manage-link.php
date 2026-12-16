@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use function WordPressDotOrg\FiveForTheFuture\get_views_path;
 
 defined( 'WPINC' ) || die();

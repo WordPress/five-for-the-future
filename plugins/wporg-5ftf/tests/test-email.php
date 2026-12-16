@@ -31,11 +31,13 @@ class Test_Email extends WP_UnitTestCase {
 	 */
 	protected function create_pledge( string $typed_name ): WP_Post {
 		$name      = sanitize_meta( PledgeMeta\META_PREFIX . 'org-name', $typed_name, 'post', Pledge\CPT_ID );
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-			'post_title'  => $name,
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+				'post_title'  => $name,
+			)
+		);
 
 		update_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-pledge-email', 'admin@example.org' );
 
@@ -56,12 +58,14 @@ class Test_Email extends WP_UnitTestCase {
 	protected function send( string $email, WP_Post $pledge ): void {
 		$user        = get_userdata( 1 );
 		$contributor = get_post(
-			self::factory()->post->create( array(
-				'post_type'   => Contributor\CPT_ID,
-				'post_status' => 'pending',
-				'post_parent' => $pledge->ID,
-				'post_title'  => $user->user_login,
-			) )
+			self::factory()->post->create(
+				array(
+					'post_type'   => Contributor\CPT_ID,
+					'post_status' => 'pending',
+					'post_parent' => $pledge->ID,
+					'post_title'  => $user->user_login,
+				)
+			)
 		);
 
 		reset_phpmailer_instance();

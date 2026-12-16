@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use WordPressDotOrg\FiveForTheFuture;
 use WP_User, WP_Post;
 
@@ -39,27 +40,36 @@ $edit_link = sprintf(
 
 		<?php if ( $has_profile_data ) : ?>
 			<p class="my-pledges__dedication">
-				<?php echo wp_kses_data( sprintf(
+				<?php
+				echo wp_kses_data(
+					sprintf(
 					/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
-					_n(
-						'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
-						'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+						_n(
+							'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
+							'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+							count( $confirmed_pledge_ids ),
+							'wporg-5ftf'
+						),
+						$profile_data['hours_per_week'],
 						count( $confirmed_pledge_ids ),
-						'wporg-5ftf'
-					),
-					$profile_data['hours_per_week'],
-					count( $confirmed_pledge_ids ),
-					$edit_link
-				) ); ?>
+						$edit_link
+					)
+				);
+				?>
 			</p>
 
 		<?php else : ?>
 			<div class="notice notice-warning notice-alt">
 				<p>
-					<?php echo wp_kses_data( sprintf(
-						__( 'Please <a href="%s">update your profile</a> with the <strong>number of hours per week</strong> that you contribute, and the <strong>teams</strong> that you contribute to.', 'wporg-5ftf' ),
-						'https://profiles.wordpress.org/me/profile/edit/group/5/'
-					) ); ?>
+					<?php
+					echo wp_kses_data(
+						sprintf(
+							/* translators: %s: URL of the profile edit screen. */
+							__( 'Please <a href="%s">update your profile</a> with the <strong>number of hours per week</strong> that you contribute, and the <strong>teams</strong> that you contribute to.', 'wporg-5ftf' ),
+							'https://profiles.wordpress.org/me/profile/edit/group/5/'
+						)
+					);
+					?>
 				</p>
 			</div>
 
@@ -97,10 +107,15 @@ $edit_link = sprintf(
 				<?php if ( ! $has_profile_data ) : ?>
 					<div class="notice notice-error notice-alt">
 						<p>
-							<?php echo wp_kses_data( sprintf(
-								__( 'You need to <a href="%s">update your profile</a> before joining an organization.', 'wporg-5ftf' ),
-								'https://profiles.wordpress.org/me/profile/edit/group/5/'
-							) ); ?>
+							<?php
+							echo wp_kses_data(
+								sprintf(
+									/* translators: %s: URL of the profile edit screen. */
+									__( 'You need to <a href="%s">update your profile</a> before joining an organization.', 'wporg-5ftf' ),
+									'https://profiles.wordpress.org/me/profile/edit/group/5/'
+								)
+							);
+							?>
 						</p>
 					</div>
 				<?php endif; ?>
@@ -117,10 +132,15 @@ $edit_link = sprintf(
 
 	<?php else : ?>
 
-		<?php echo wp_kses_data( sprintf(
-			__( 'You don’t currently have any sponsorships. If your employer is sponsoring part of your time to contribute to WordPress, please ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
-			esc_url( $pledge_url )
-		) ); ?>
+		<?php
+		echo wp_kses_data(
+			sprintf(
+				/* translators: %s: URL of the new pledge form. */
+				__( 'You don’t currently have any sponsorships. If your employer is sponsoring part of your time to contribute to WordPress, please ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
+				esc_url( $pledge_url )
+			)
+		);
+		?>
 
 		<?php // todo add some resources here about how they can convince their boss to sponsor some of their time? ?>
 
@@ -140,10 +160,15 @@ $edit_link = sprintf(
 
 	<div class="notice notice-error notice-alt">
 		<p>
-			<?php echo wp_kses_data( sprintf(
-				__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
-				esc_url( $login_url )
-			) ); ?>
+			<?php
+			echo wp_kses_data(
+				sprintf(
+					/* translators: %s: URL of the login page. */
+					__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
+					esc_url( $login_url )
+				)
+			);
+			?>
 		</p>
 	</div>
 

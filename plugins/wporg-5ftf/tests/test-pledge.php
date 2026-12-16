@@ -57,10 +57,12 @@ class Test_Pledge extends WP_UnitTestCase {
 	 * @covers ::deactivate
 	 */
 	public function test_deactivate_revokes_the_confirmation_token() {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => PLEDGE_POST_TYPE,
-			'post_status' => 'draft',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => PLEDGE_POST_TYPE,
+				'post_status' => 'draft',
+			)
+		);
 		$page_id   = self::factory()->post->create( array( 'post_type' => 'page' ) );
 		$token_key = TOKEN_PREFIX . 'confirm_pledge_email';
 

@@ -47,10 +47,13 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 			<p>
 				<?php
 				if ( 'publish' === $contributor_post->post_status ) {
-					echo esc_html( sprintf(
-						__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
-						gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
-					) );
+					echo esc_html(
+						sprintf(
+							/* translators: %s: Date the contributor confirmed the pledge. */
+							__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
+							gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
+						)
+					);
 				} else {
 					echo esc_html_e( 'This organization would like to pledge your time', 'wporg-5ftf' );
 				}
