@@ -260,4 +260,37 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 			$this->assertFalse( $error );
 		}
 	}
+
+	/**
+	 * When wp-admin can't save the pledge fields, the admin is told why instead of seeing "Post updated.".
+	 *
+	 * `save_pledge()` reads `INPUT_POST`, which can't be mocked, so this starts at the function it calls.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\report_save_error
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\render_save_error
+	 */
+	public function test_admin_is_told_why_the_pledge_was_not_saved(): void {
+		wp_set_current_user( 1 );
+		// The website as `FILTER_VALIDATE_URL` leaves it for "https://www.müller.de", which the browser accepts.
+		$submission = array_merge( $this->submission( 'org-name', 'Fixture Org' ), array( 'org-url' => false ) );
+		$error      = PledgeMeta\has_required_pledge_meta( $submission, 'update' );
+
+		PledgeMeta\report_save_error( $error );
+
+		$this->assertSame(
+			'post.php?post=5&action=edit',
+			apply_filters( 'redirect_post_location', 'post.php?post=5&action=edit&message=1', 5 )
+		);
+
+		ob_start();
+		PledgeMeta\render_save_error();
+		$notice = ob_get_clean();
+
+		$this->assertStringContainsString( 'notice-error', $notice );
+		$this->assertStringContainsString( 'The <code>org-url</code> field has an invalid value.', $notice );
+
+		ob_start();
+		PledgeMeta\render_save_error();
+		$this->assertSame( '', ob_get_clean(), 'The notice is shown once.' );
+	}
 }
