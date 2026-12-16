@@ -11,7 +11,7 @@ use WP_Post, WP_Error;
 
 defined( 'WPINC' ) || die();
 
-const META_PREFIX = FiveForTheFuture\PREFIX . '_';
+const META_PREFIX    = FiveForTheFuture\PREFIX . '_';
 const SAVE_ERROR_KEY = FiveForTheFuture\PREFIX . '_pledge_save_error_';
 
 add_action( 'init', __NAMESPACE__ . '\register_pledge_meta' );
@@ -325,9 +325,12 @@ function save_pledge( $pledge_id, $pledge ) {
 function report_save_error( WP_Error $error ) {
 	set_transient( SAVE_ERROR_KEY . get_current_user_id(), $error->get_error_messages(), MINUTE_IN_SECONDS );
 
-	add_filter( 'redirect_post_location', function ( $location ) {
-		return remove_query_arg( 'message', $location );
-	} );
+	add_filter(
+		'redirect_post_location',
+		function ( $location ) {
+			return remove_query_arg( 'message', $location );
+		}
+	);
 }
 
 /**
