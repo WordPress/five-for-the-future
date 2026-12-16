@@ -409,7 +409,7 @@ function capture_pledge_deactivation( int $pledge_id, bool $notify, string $reas
 		'deactivated_pledge',
 		sprintf(
 			'Reason for deactivation was: %s',
-			$reason ?? 'No reason given.'
+			'' === $reason ? 'No reason given.' : $reason
 		),
 		compact( 'notify', 'result' )
 	);
