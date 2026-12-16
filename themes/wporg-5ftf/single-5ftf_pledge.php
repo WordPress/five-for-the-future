@@ -84,21 +84,24 @@ get_header();
 
 						<p>
 							<?php
-							echo wp_kses_post( sprintf(
-								__( '%1$s sponsors %2$s for a total of <strong>%3$s hours</strong> per week across <strong>%4$d teams</strong>.', 'wporg-5ftf' ),
-								get_the_title(),
+							echo wp_kses_post(
 								sprintf(
-									_n( '<strong>%d contributor</strong>', '<strong>%d contributors</strong>', $contribution_data['contributors'], 'wporg-5ftf' ),
-									number_format_i18n( absint( $contribution_data['contributors'] ) )
-								),
-								number_format_i18n( absint( $contribution_data['hours'] ) ),
-								count( $contribution_data['teams'] )
-							) );
+									__( '%1$s sponsors %2$s for a total of <strong>%3$s hours</strong> per week across <strong>%4$d teams</strong>.', 'wporg-5ftf' ),
+									get_the_title(),
+									sprintf(
+										_n( '<strong>%d contributor</strong>', '<strong>%d contributors</strong>', $contribution_data['contributors'], 'wporg-5ftf' ),
+										number_format_i18n( absint( $contribution_data['contributors'] ) )
+									),
+									number_format_i18n( absint( $contribution_data['hours'] ) ),
+									count( $contribution_data['teams'] )
+								)
+							);
 							?>
 						</p>
 
 						<ul class="team-grid">
-							<?php foreach ( $contribution_data['teams'] as $team ) :
+							<?php
+							foreach ( $contribution_data['teams'] as $team ) :
 								$badge_classes = get_badge_classes( $team );
 								?>
 								<li>
@@ -146,4 +149,5 @@ get_header();
 
 	</main><!-- #main -->
 
-<?php get_footer();
+<?php
+get_footer();

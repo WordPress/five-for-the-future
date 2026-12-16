@@ -21,10 +21,12 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 	 * @return int The new pledge's post ID.
 	 */
 	protected function create_pledge( string $description = 'StoredCanary' ): int {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+			)
+		);
 
 		update_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-description', $description );
 

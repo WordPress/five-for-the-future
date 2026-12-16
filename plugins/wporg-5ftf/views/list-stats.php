@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use WP_Post;
 
 defined( 'WPINC' ) || die();

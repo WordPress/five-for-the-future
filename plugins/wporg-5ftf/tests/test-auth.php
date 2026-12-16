@@ -17,17 +17,21 @@ class Test_Auth extends WP_UnitTestCase {
 	 * Setup fixtures that are shared across all tests.
 	 */
 	public static function set_up_before_class() {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => PLEDGE_POST_TYPE,
-			'post_title'  => 'Valid Pledge',
-			'post_status' => 'publish',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => PLEDGE_POST_TYPE,
+				'post_title'  => 'Valid Pledge',
+				'post_status' => 'publish',
+			)
+		);
 
-		$page_id = self::factory()->post->create( array(
-			'post_type'   => 'page',
-			'post_title'  => 'For Organizers',
-			'post_status' => 'publish',
-		) );
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_title'  => 'For Organizers',
+				'post_status' => 'publish',
+			)
+		);
 
 		self::$pledge = get_post( $pledge_id );
 		self::$page   = get_post( $page_id );
@@ -42,10 +46,10 @@ class Test_Auth extends WP_UnitTestCase {
 	 * @return void
 	 */
 	protected static function verify_before_class_fixtures() {
-		self::assertSame( 'object',         gettype( self::$page ) );
+		self::assertSame( 'object', gettype( self::$page ) );
 		self::assertSame( 'For Organizers', self::$page->post_title );
-		self::assertSame( 'object',         gettype( self::$pledge ) );
-		self::assertSame( 'Valid Pledge',   self::$pledge->post_title );
+		self::assertSame( 'object', gettype( self::$pledge ) );
+		self::assertSame( 'Valid Pledge', self::$pledge->post_title );
 		self::assertSame( PLEDGE_POST_TYPE, self::$pledge->post_type );
 	}
 
@@ -187,11 +191,13 @@ class Test_Auth extends WP_UnitTestCase {
 	 * @covers WordPressDotOrg\FiveForTheFuture\Auth\is_valid_authentication_token
 	 */
 	public function test_valid_tokens_are_rejected_for_other_pledges() {
-		$new_pledge_id = self::factory()->post->create( array(
-			'post_type'   => PLEDGE_POST_TYPE,
-			'post_title'  => 'Other Valid Pledge',
-			'post_status' => 'publish',
-		) );
+		$new_pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => PLEDGE_POST_TYPE,
+				'post_title'  => 'Other Valid Pledge',
+				'post_status' => 'publish',
+			)
+		);
 
 		$new_pledge = get_post( $new_pledge_id );
 		$new_token  = self::_get_token( $new_pledge->ID, self::$action, self::$page->ID );

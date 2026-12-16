@@ -54,14 +54,18 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_jane_id      = $tenup_contributors[ $jane->user_login ];
 		$tenup_ashish_id    = $tenup_contributors[ $ashish->user_login ];
 
-		wp_update_post( array(
-			'ID'          => $tenup_jane_id,
-			'post_status' => 'publish',
-		) );
-		wp_update_post( array(
-			'ID'          => $tenup_ashish_id,
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $tenup_jane_id,
+				'post_status' => 'publish',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $tenup_ashish_id,
+				'post_status' => 'publish',
+			)
+		);
 
 		$expected = array(
 			'company_sponsored_hours'                => 75,
@@ -108,17 +112,23 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_contributors = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login, $ashish->user_login ) );
 
 		foreach ( $tenup_contributors as $contributor_id ) {
-			wp_update_post( array(
-				'ID'          => $contributor_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
 		}
 
 		// Jane's profile total is 40: 30 for 10up and 10 of her own time.
-		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array(
-			$tenup->ID => 30,
-			'self'     => 10,
-		) );
+		update_user_meta(
+			$jane->ID,
+			XProfile\HOURS_SPLIT_META_KEY,
+			array(
+				$tenup->ID => 30,
+				'self'     => 10,
+			)
+		);
 
 		$actual = get_snapshot_data();
 
@@ -138,10 +148,12 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_contributors = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login, $ashish->user_login ) );
 
 		foreach ( $tenup_contributors as $contributor_id ) {
-			wp_update_post( array(
-				'ID'          => $contributor_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
 		}
 
 		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array( 'self' => 50 ) );

@@ -135,10 +135,12 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 	 */
 	protected function create_pledge( string $status ): WP_Post {
 		return get_post(
-			self::factory()->post->create( array(
-				'post_type'   => Pledge\CPT_ID,
-				'post_status' => $status,
-			) )
+			self::factory()->post->create(
+				array(
+					'post_type'   => Pledge\CPT_ID,
+					'post_status' => $status,
+				)
+			)
 		);
 	}
 

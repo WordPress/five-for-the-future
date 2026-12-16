@@ -78,32 +78,36 @@ function get_meta_binding_value( $args, $block ) {
 				return '';
 			}
 
-			$user = wp_get_current_user();
+			$user         = wp_get_current_user();
 			$profile_data = XProfile\get_contributor_user_data( $user->ID );
 
-			$contributor_publish_query = new \WP_Query( array(
-				'title'          => $user->user_login,
-				'post_type'      => CONTRIBUTOR_POST_TYPE,
-				'post_status'    => array( 'publish' ),
-				'posts_per_page' => 100,
-				'fields'         => 'ids',
-			) );
-			$pledge_count              = $contributor_publish_query->found_posts;
-			return wp_kses_data( sprintf(
-				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
-				_n(
-					'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
-					'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
-					$pledge_count,
-					'wporg-5ftf'
-				),
-				$profile_data['hours_per_week'],
-				$pledge_count,
-				sprintf(
-					'<a aria-label="%1$s" href="https://profiles.wordpress.org/me/profile/edit/group/5/">%2$s</a>',
-					__( 'edit hours pledged', 'wporg-5ftf' ),
-					__( '(edit)', 'wporg-5ftf' )
+			$contributor_publish_query = new \WP_Query(
+				array(
+					'title'          => $user->user_login,
+					'post_type'      => CONTRIBUTOR_POST_TYPE,
+					'post_status'    => array( 'publish' ),
+					'posts_per_page' => 100,
+					'fields'         => 'ids',
 				)
-			) );
+			);
+			$pledge_count              = $contributor_publish_query->found_posts;
+			return wp_kses_data(
+				sprintf(
+				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
+					_n(
+						'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
+						'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+						$pledge_count,
+						'wporg-5ftf'
+					),
+					$profile_data['hours_per_week'],
+					$pledge_count,
+					sprintf(
+						'<a aria-label="%1$s" href="https://profiles.wordpress.org/me/profile/edit/group/5/">%2$s</a>',
+						__( 'edit hours pledged', 'wporg-5ftf' ),
+						__( '(edit)', 'wporg-5ftf' )
+					)
+				)
+			);
 	}
 }

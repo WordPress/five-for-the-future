@@ -13,18 +13,18 @@ defined( 'WPINC' ) || die();
 
 const META_PREFIX = FiveForTheFuture\PREFIX . '_';
 
-add_action( 'init',                   __NAMESPACE__ . '\register_pledge_meta' );
-add_action( 'init',                   __NAMESPACE__ . '\schedule_cron_jobs' );
-add_action( 'admin_init',             __NAMESPACE__ . '\add_meta_boxes' );
-add_action( 'save_post',              __NAMESPACE__ . '\save_pledge', 10, 2 );
-add_action( 'admin_enqueue_scripts',  __NAMESPACE__ . '\enqueue_assets' );
-add_action( 'wp_enqueue_scripts',     __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'init', __NAMESPACE__ . '\register_pledge_meta' );
+add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
+add_action( 'admin_init', __NAMESPACE__ . '\add_meta_boxes' );
+add_action( 'save_post', __NAMESPACE__ . '\save_pledge', 10, 2 );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'transition_post_status', __NAMESPACE__ . '\maybe_update_single_cached_pledge_data', 10, 3 );
-add_action( 'update_all_cached_pledge_data', __NAMESPACE__. '\update_all_cached_pledge_data' );
+add_action( 'update_all_cached_pledge_data', __NAMESPACE__ . '\update_all_cached_pledge_data' );
 
 // Both hooks must be used because `updated` doesn't fire if the post meta didn't previously exist.
 add_action( 'updated_postmeta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
-add_action( 'added_post_meta',  __NAMESPACE__ . '\update_generated_meta', 10, 4 );
+add_action( 'added_post_meta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
 // Email (re-)confirmation is only hooked into updates, otherwise it sends duplicate emails.
 add_action( 'updated_postmeta', __NAMESPACE__ . '\trigger_confirmation_email', 10, 4 );
 
@@ -156,11 +156,13 @@ function schedule_cron_jobs() {
  * then it could be permanently out of date.
  */
 function update_all_cached_pledge_data() {
-	$pledges = get_posts( array(
-		'post_type'   => Pledge\CPT_ID,
-		'post_status' => 'publish',
-		'numberposts' => 1000,
-	) );
+	$pledges = get_posts(
+		array(
+			'post_type'   => Pledge\CPT_ID,
+			'post_status' => 'publish',
+			'numberposts' => 1000,
+		)
+	);
 
 	foreach ( $pledges as $pledge ) {
 		update_single_cached_pledge_data( $pledge->ID );
@@ -349,10 +351,12 @@ function update_generated_meta( $meta_id, $object_id, $meta_key, $_meta_value ) 
 	switch ( $meta_key ) {
 		case META_PREFIX . 'org-name':
 			if ( 'updated_postmeta' === current_action() ) {
-				wp_update_post( array(
-					'ID'         => $object_id,
-					'post_title' => $_meta_value,
-				) );
+				wp_update_post(
+					array(
+						'ID'         => $object_id,
+						'post_title' => $_meta_value,
+					)
+				);
 			}
 			break;
 
@@ -388,10 +392,12 @@ function trigger_confirmation_email( $meta_id, $object_id, $meta_key, $_meta_val
 		Email\send_pledge_confirmation_email( $object_id, $landing_page );
 		delete_post_meta( $object_id, META_PREFIX . 'pledge-email-confirmed' );
 		// Flip pledge back to pending.
-		wp_update_post( array(
-			'ID'          => $object_id,
-			'post_status' => 'pending',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $object_id,
+				'post_status' => 'pending',
+			)
+		);
 	}
 }
 

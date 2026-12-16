@@ -15,7 +15,7 @@ use WP_Query;
 defined( 'WPINC' ) || die();
 
 add_action( 'admin_menu', __NAMESPACE__ . '\add_admin_pages' );
-add_action( 'admin_enqueue_scripts',  __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'admin_init', __NAMESPACE__ . '\export_csv' );
 add_action( 'admin_init', __NAMESPACE__ . '\export_contributors_csv' );
 
@@ -73,13 +73,15 @@ function render_company_report_page() {
 		$status = 'all';
 	}
 
-	$pledges = get_posts( array(
-		'post_type'      => '5ftf_pledge',
-		'post_status'    => $status,
-		'posts_per_page' => $pledge_limit, // set to avoid unexpected memory overuse.
-		'orderby'        => 'post_title',
-		'order'          => 'ASC',
-	) );
+	$pledges = get_posts(
+		array(
+			'post_type'      => '5ftf_pledge',
+			'post_status'    => $status,
+			'posts_per_page' => $pledge_limit, // set to avoid unexpected memory overuse.
+			'orderby'        => 'post_title',
+			'order'          => 'ASC',
+		)
+	);
 
 	// Add visible warning on page if we hit the upper limit of the query.
 	if ( count( $pledges ) === $pledge_limit ) {
@@ -147,7 +149,7 @@ function render_company_report_page() {
 		echo ' <td>' . esc_html( $teams ) . '</td>';
 		echo ' <td>' . esc_html( $company_url ) . '</td>';
 		echo ' <td>' . esc_html( $pledge->guid ) . '</td>';
-		echo ' <td>' . esc_html( $email ). '</td>';
+		echo ' <td>' . esc_html( $email ) . '</td>';
 		echo ' <td>' . esc_html( $date_created ) . '</td>';
 		echo ' <td>' . esc_html( $date_modified ) . '</td>';
 		echo '</tr>';
@@ -172,13 +174,15 @@ function render_contributor_report_page() {
 		$status = 'all';
 	}
 
-	$contributors = get_posts( array(
-		'post_type'      => '5ftf_contributor',
-		'post_status'    => $status,
-		'posts_per_page' => $contributor_limit, // set to avoid unexpected memory overuse.
-		'orderby'        => 'post_title',
-		'order'          => 'ASC',
-	) );
+	$contributors = get_posts(
+		array(
+			'post_type'      => '5ftf_contributor',
+			'post_status'    => $status,
+			'posts_per_page' => $contributor_limit, // set to avoid unexpected memory overuse.
+			'orderby'        => 'post_title',
+			'order'          => 'ASC',
+		)
+	);
 
 	// Add visible warning on page if we hit the upper limit of the query.
 	if ( count( $contributors ) === $contributor_limit ) {
@@ -272,11 +276,13 @@ function export_csv() {
 
 	$data = get_transient( 'wporg_5ftf_company_report_' . $status );
 
-	$exporter = new Export_CSV( array(
-		'filename' => 'company-report-' . $status,
-		'headers'  => array( 'Company', 'Status', 'Hours', 'Contributors', 'Users', 'Teams', 'Company URL', 'Pledge URL', 'Email', 'Created', 'Last updated' ),
-		'data'     => $data,
-	) );
+	$exporter = new Export_CSV(
+		array(
+			'filename' => 'company-report-' . $status,
+			'headers'  => array( 'Company', 'Status', 'Hours', 'Contributors', 'Users', 'Teams', 'Company URL', 'Pledge URL', 'Email', 'Created', 'Last updated' ),
+			'data'     => $data,
+		)
+	);
 
 	$exporter->emit_file();
 }
@@ -298,11 +304,13 @@ function export_contributors_csv() {
 
 	$data = get_transient( 'wporg_5ftf_contributor_report_' . $status );
 
-	$exporter = new Export_CSV( array(
-		'filename' => 'contributor-report-' . $status,
-		'headers'  => array( 'User id', 'Username', 'Company', 'Hours', 'Teams', 'Full Name', 'Email', 'Last Login', 'Status' ),
-		'data'     => $data,
-	) );
+	$exporter = new Export_CSV(
+		array(
+			'filename' => 'contributor-report-' . $status,
+			'headers'  => array( 'User id', 'Username', 'Company', 'Hours', 'Teams', 'Full Name', 'Email', 'Last Login', 'Status' ),
+			'data'     => $data,
+		)
+	);
 
 	$exporter->emit_file();
 }

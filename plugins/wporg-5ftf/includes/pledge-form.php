@@ -30,10 +30,12 @@ function render_form_new() {
 	if ( ! is_user_logged_in() ) {
 		return sprintf(
 			'<div class="notice notice-warning notice-alt"><p>%s</p></div>',
-			wp_kses_post( sprintf(
-				__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to submit a pledge.', 'wporg-5ftf' ),
-				esc_url( wp_login_url( get_permalink() ) )
-			) )
+			wp_kses_post(
+				sprintf(
+					__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to submit a pledge.', 'wporg-5ftf' ),
+					esc_url( wp_login_url( get_permalink() ) )
+				)
+			)
 		);
 	}
 
@@ -112,10 +114,12 @@ function process_form_new() {
 	Contributor\add_pledge_contributors( $new_pledge_id, $contributors );
 
 	// Attach logo to the pledge.
-	wp_update_post( array(
-		'ID'          => $logo_attachment_id,
-		'post_parent' => $new_pledge_id,
-	) );
+	wp_update_post(
+		array(
+			'ID'          => $logo_attachment_id,
+			'post_parent' => $new_pledge_id,
+		)
+	);
 	set_post_thumbnail( $new_pledge_id, $logo_attachment_id );
 
 	return $new_pledge_id;
@@ -274,10 +278,12 @@ function process_form_manage( $pledge_id, $auth_token ) {
 		}
 
 		// Attach new logo to the pledge.
-		wp_update_post( array(
-			'ID'          => $logo_attachment_id,
-			'post_parent' => $pledge_id,
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $logo_attachment_id,
+				'post_parent' => $pledge_id,
+			)
+		);
 		$updated = set_post_thumbnail( $pledge_id, $logo_attachment_id );
 
 		// Trash the old logo.
@@ -401,10 +407,12 @@ function process_confirmed_email( $value, $tag ) {
 			$email_confirmed = true;
 
 			update_post_meta( $pledge_id, $meta_key, true );
-			wp_update_post( array(
-				'ID'          => $pledge_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $pledge_id,
+					'post_status' => 'publish',
+				)
+			);
 			if ( $is_new_pledge ) {
 				Email\send_contributor_confirmation_emails( $pledge_id );
 			}
@@ -591,13 +599,13 @@ function upload_image( $logo, $title ) {
 	}
 
 	// Process image.
-	if ( ! function_exists('media_handle_upload') ) {
+	if ( ! function_exists( 'media_handle_upload' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 	}
 
-	if ( ! function_exists('check_upload_size') ) {
+	if ( ! function_exists( 'check_upload_size' ) ) {
 		require_once ABSPATH . 'wp-includes/ms-functions.php';
 		require_once ABSPATH . 'wp-admin/includes/ms.php';
 	}

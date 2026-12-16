@@ -36,13 +36,17 @@ use WP_Post;
 
 		<?php if ( $pledge instanceof WP_Post ) : ?>
 			<p>
-				<?php echo wp_kses_post( sprintf(
-					__( 'In the meantime, your pledge will be visible here: %s', 'wporg-5ftf' ),
+				<?php
+				echo wp_kses_post(
 					sprintf(
-						'<a href="%1$s">%1$s</a>',
-						esc_url( get_permalink( $pledge ) )
+						__( 'In the meantime, your pledge will be visible here: %s', 'wporg-5ftf' ),
+						sprintf(
+							'<a href="%1$s">%1$s</a>',
+							esc_url( get_permalink( $pledge ) )
+						)
 					)
-				) ); ?>
+				);
+				?>
 			</p>
 		<?php endif; ?>
 

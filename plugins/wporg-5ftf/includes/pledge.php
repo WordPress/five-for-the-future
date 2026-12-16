@@ -20,28 +20,28 @@ const CPT_ID          = FiveForTheFuture\PREFIX . '_' . SLUG;
 const DEACTIVE_STATUS = FiveForTheFuture\PREFIX . '-deactivated';
 
 // Admin hooks.
-add_action( 'init',          __NAMESPACE__ . '\register', 0 );
-add_action( 'admin_menu',    __NAMESPACE__ . '\admin_menu' );
+add_action( 'init', __NAMESPACE__ . '\register', 0 );
+add_action( 'admin_menu', __NAMESPACE__ . '\admin_menu' );
 add_action( 'pre_get_posts', __NAMESPACE__ . '\filter_query' );
 add_filter( 'jetpack_search_should_handle_query', __NAMESPACE__ . '\bypass_jetpack_search', 10, 2 );
 // List table columns.
-add_filter( 'manage_edit-' . CPT_ID . '_columns',        __NAMESPACE__ . '\add_list_table_columns' );
+add_filter( 'manage_edit-' . CPT_ID . '_columns', __NAMESPACE__ . '\add_list_table_columns' );
 add_action( 'manage_' . CPT_ID . '_posts_custom_column', __NAMESPACE__ . '\populate_list_table_columns', 10, 2 );
 // Deactivate & reactivate handling.
-add_filter( 'post_row_actions',            __NAMESPACE__ . '\add_row_action', 10, 2 );
-add_action( 'post_action_deactivate',      __NAMESPACE__ . '\handle_activation_action', 10, 3 );
-add_action( 'post_action_reactivate',      __NAMESPACE__ . '\handle_activation_action', 10, 3 );
-add_action( 'admin_notices',               __NAMESPACE__ . '\action_success_message' );
-add_filter( 'display_post_states',         __NAMESPACE__ . '\add_status_to_display', 10, 2 );
+add_filter( 'post_row_actions', __NAMESPACE__ . '\add_row_action', 10, 2 );
+add_action( 'post_action_deactivate', __NAMESPACE__ . '\handle_activation_action', 10, 3 );
+add_action( 'post_action_reactivate', __NAMESPACE__ . '\handle_activation_action', 10, 3 );
+add_action( 'admin_notices', __NAMESPACE__ . '\action_success_message' );
+add_filter( 'display_post_states', __NAMESPACE__ . '\add_status_to_display', 10, 2 );
 add_action( 'post_submitbox_misc_actions', __NAMESPACE__ . '\inject_status_label' );
 
 // Front end hooks.
-add_action( 'wp_enqueue_scripts',  __NAMESPACE__ . '\enqueue_assets' );
-add_action( 'pledge_footer',       __NAMESPACE__ . '\render_manage_link_request' );
-add_action( 'wp_footer',           __NAMESPACE__ . '\render_js_templates' );
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'pledge_footer', __NAMESPACE__ . '\render_manage_link_request' );
+add_action( 'wp_footer', __NAMESPACE__ . '\render_js_templates' );
 
 // Misc.
-add_action( 'init',                       __NAMESPACE__ . '\schedule_cron_jobs' );
+add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
 add_action( '5ftf_send_update_reminders', __NAMESPACE__ . '\send_update_reminders' );
 
 /**
@@ -214,10 +214,12 @@ function handle_activation_action( $post_id ) {
 		$url = add_query_arg( 'deactivated', 1, $sendback );
 
 	} else {
-		wp_update_post( array(
-			'ID'          => $post_id,
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'publish',
+			)
+		);
 		$url = add_query_arg( 'reactivated', 1, $sendback );
 	}
 
@@ -239,7 +241,8 @@ function action_success_message() {
 	<div id="message" class="notice notice-success is-dismissable">
 		<p><?php esc_html_e( 'Pledge reactivated.', 'wporg-5ftf' ); ?></p>
 	</div>
-	<?php endif;
+		<?php
+	endif;
 }
 
 /**
@@ -269,7 +272,8 @@ function add_status_to_display( $post_states, $post ) {
  * @return void
  */
 function inject_status_label( $post ) {
-	if ( CPT_ID === $post->post_type && DEACTIVE_STATUS === $post->post_status ) : ?>
+	if ( CPT_ID === $post->post_type && DEACTIVE_STATUS === $post->post_status ) :
+		?>
 		<script type="text/javascript">
 		jQuery( document ).ready( function( $ ) {
 			$("#post-status-display").text("Deactivated");
@@ -280,7 +284,8 @@ function inject_status_label( $post ) {
 		<div class="misc-pub-section misc-pub-visibility">
 			<p><?php esc_html_e( 'This pledge is deactivated, it cannot be edited.', 'wporg-5ftf' ); ?></p>
 		</div>
-	<?php endif;
+		<?php
+	endif;
 }
 
 /**
@@ -603,39 +608,41 @@ function send_update_reminders(): void {
 	$resend_threshold  = time() - ( $resend_interval );
 	$deactivation_date = time() + ( 2 * MONTH_IN_SECONDS );
 
-	$pledges = get_posts( array(
-		'post_type'      => CPT_ID,
-		'post_status'    => 'publish',
-		'posts_per_page' => 15, // Limit # of emails to maintain IP reputation.
+	$pledges = get_posts(
+		array(
+			'post_type'      => CPT_ID,
+			'post_status'    => 'publish',
+			'posts_per_page' => 15, // Limit # of emails to maintain IP reputation.
 
 		// New pledges haven't had time to become inaccurate yet.
-		'date_query'     => array(
-			'column' => 'post_date',
-			'before' => "$resend_interval seconds ago",
-		),
+			'date_query'     => array(
+				'column' => 'post_date',
+				'before' => "$resend_interval seconds ago",
+			),
 
-		'meta_query'     => array(
-			'relation' => 'AND',
+			'meta_query'     => array(
+				'relation' => 'AND',
 
-			array(
-				'relation' => 'OR',
 				array(
-					'key'     => '5ftf_last_update_reminder',
+					'relation' => 'OR',
+					array(
+						'key'     => '5ftf_last_update_reminder',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => '5ftf_last_update_reminder',
+						'value'   => $resend_threshold,
+						'compare' => '<',
+					),
+				),
+
+				array(
+					'key'     => '5ftf_inactive_deactivate_date',
 					'compare' => 'NOT EXISTS',
 				),
-				array(
-					'key'     => '5ftf_last_update_reminder',
-					'value'   => $resend_threshold,
-					'compare' => '<',
-				),
 			),
-
-			array(
-				'key'     => '5ftf_inactive_deactivate_date',
-				'compare' => 'NOT EXISTS',
-			),
-		),
-	) );
+		)
+	);
 
 	foreach ( $pledges as $pledge ) {
 		$contributor_count = absint( $pledge->{'5ftf_pledge-confirmed-contributors'} );

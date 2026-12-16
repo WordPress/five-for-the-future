@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use function WordPressDotOrg\FiveForTheFuture\get_views_path;
 use function WordPressDotOrg\FiveForTheFuture\Contributor\get_join_link;
 

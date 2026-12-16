@@ -89,13 +89,16 @@ function get_pledge_log( $pledge_id ) {
 		return array();
 	}
 
-	usort( $log, function ( $a, $b ) {
-		if ( $a['timestamp'] === $b['timestamp'] ) {
-			return 0;
-		}
+	usort(
+		$log,
+		function ( $a, $b ) {
+			if ( $a['timestamp'] === $b['timestamp'] ) {
+				return 0;
+			}
 
-		return ( $a['timestamp'] < $b['timestamp'] ) ? -1 : 1;
-	} );
+			return ( $a['timestamp'] < $b['timestamp'] ) ? -1 : 1;
+		}
+	);
 
 	return $log;
 }

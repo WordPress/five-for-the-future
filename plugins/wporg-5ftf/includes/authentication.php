@@ -27,6 +27,7 @@
  */
 
 namespace WordPressDotOrg\FiveForTheFuture\Auth;
+
 use WordPressDotOrg\FiveForTheFuture\Pledge;
 use WP_Error;
 
