@@ -116,7 +116,8 @@ function get_pledge_meta_config( $subset = 'all' ) {
  */
 function sanitize_description( $insecure ) {
 	$secure = wp_kses_data( $insecure );
-	$secure = wp_unslash( wp_rel_nofollow( $secure ) );
+	// `wp_rel_nofollow()` expects slashed text, but sanitize callbacks get unslashed values.
+	$secure = wp_unslash( wp_rel_nofollow( wp_slash( $secure ) ) );
 
 	return $secure;
 }
@@ -379,8 +380,9 @@ function save_pledge_meta( $pledge_id, $new_values ) {
 			$meta_key = META_PREFIX . $key;
 
 			// Since the sanitize callback is called during this function, it could still end up
-			// saving an empty value to the database.
-			update_post_meta( $pledge_id, $meta_key, $value );
+			// saving an empty value to the database. The form values come from `filter_input()`, which
+			// doesn't slash them, but `update_post_meta()` unslashes what it's given.
+			update_post_meta( $pledge_id, $meta_key, wp_slash( $value ) );
 		}
 	}
 }
@@ -412,7 +414,7 @@ function update_generated_meta( $meta_id, $object_id, $meta_key, $_meta_value ) 
 				wp_update_post(
 					array(
 						'ID'         => $object_id,
-						'post_title' => $_meta_value,
+						'post_title' => wp_slash( $_meta_value ),
 					)
 				);
 			}
