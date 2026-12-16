@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Sets up the local wp-env site with sample content: the theme and plugin, permalinks, the pages and a draft pledge.
+# Sets up the local wp-env site with sample content: the theme and plugins, permalinks, the pages and a draft pledge.
 # Safe to run again; it skips what already exists.
 
 root="$( dirname "$( wp config path )" )"
@@ -8,7 +8,7 @@ root="$( dirname "$( wp config path )" )"
 wp db import "${root}/env/bpmain_bp_xprofile_data.sql"
 
 wp theme activate wporg-5ftf-2024
-wp plugin activate wporg-5ftf
+wp plugin activate wporg-5ftf jetpack gutenberg handbook
 
 wp rewrite structure '/%postname%/'
 # Writing .htaccess needs WP-CLI to know the server has mod_rewrite.
