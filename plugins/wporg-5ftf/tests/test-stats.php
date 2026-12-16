@@ -180,4 +180,42 @@ class Test_Stats extends WP_UnitTestCase {
 		$this->assertSame( 35, $actual['company_sponsored_hours'] );
 		$this->assertSame( 56, $actual['self_sponsored_hours'] );
 	}
+
+	/**
+	 * A group without contributors has no activity, instead of the snapshot failing on a division by zero.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
+	 * @dataProvider data_get_snapshot_with_an_empty_group
+	 *
+	 * @param string[] $company_sponsored Usernames to publish as company-sponsored contributors.
+	 * @param string   $empty_group       The activity key of the group left without contributors.
+	 */
+	public function test_get_snapshot_with_an_empty_group( array $company_sponsored, string $empty_group ): void {
+		$contributors = Contributor\add_pledge_contributors( self::$pledges['10up']->ID, $company_sponsored );
+
+		foreach ( $contributors as $contributor_id ) {
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		$actual = get_snapshot_data();
+
+		$this->assertSame( 0.0, $actual[ $empty_group ] );
+	}
+
+	/**
+	 * Groups left without contributors.
+	 *
+	 * @return array
+	 */
+	public function data_get_snapshot_with_an_empty_group(): array {
+		return array(
+			'no company-sponsored contributors' => array( array(), 'company_sponsored_contributor_activity' ),
+			'no self-sponsored contributors'    => array( array( 'jane', 'ashish', 'kimi', 'andrea', 'caleb' ), 'self_sponsored_contributor_activity' ),
+		);
+	}
 }

@@ -390,6 +390,10 @@ function get_contributor_user_ids( $contributor_posts ) {
 
 	$usernames = wp_list_pluck( $contributor_posts, 'post_title' );
 
+	if ( empty( $usernames ) ) {
+		return array();
+	}
+
 	/*
 	 * Generate placeholders dynamically, so that each username will be quoted individually rather than as a
 	 * single string.
