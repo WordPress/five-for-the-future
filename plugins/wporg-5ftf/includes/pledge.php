@@ -364,7 +364,7 @@ function create_new_pledge( $name ) {
 	$pledge_form_post_id = get_post()->ID;
 	$args                = array(
 		'post_type'   => CPT_ID,
-		'post_title'  => $name,
+		'post_title'  => wp_slash( $name ),
 		'post_status' => 'draft',
 	);
 
