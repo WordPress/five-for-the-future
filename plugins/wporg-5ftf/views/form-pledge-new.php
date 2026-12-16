@@ -48,6 +48,7 @@ require __DIR__ . '/partial-result-messages.php';
 
 	<form class="pledge-form" id="5ftf-form-pledge-new" action="#form-messages" method="post" enctype="multipart/form-data">
 		<?php
+		wp_nonce_field( 'new_pledge' );
 		require get_views_path() . 'inputs-pledge-org-info.php';
 		require get_views_path() . 'inputs-pledge-contributors.php';
 		require get_views_path() . 'inputs-pledge-org-email.php';

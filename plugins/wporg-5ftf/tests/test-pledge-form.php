@@ -261,6 +261,51 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A submission is only processed with the nonce the form printed for the visitor, so another site cannot
+	 * create a pledge through a logged-in visitor's browser.
+	 *
+	 * @dataProvider data_new_pledge_submission_needs_the_form_nonce
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeForm\process_form_new
+	 *
+	 * @param string $nonce Where the submitted nonce comes from: 'form', 'other action' or 'none'.
+	 * @param string $code  Expected error code.
+	 *
+	 * @return void
+	 */
+	public function test_new_pledge_submission_needs_the_form_nonce( string $nonce, string $code ): void {
+		// The install's admin, since a new user would shift the IDs Test_Stats hardcodes.
+		wp_set_current_user( 1 );
+
+		preg_match( '/name="_wpnonce" value="([^"]+)"/', PledgeForm\render_form_new(), $field );
+		$nonces = array(
+			'form'         => $field[1],
+			'other action' => wp_create_nonce( 'manage_pledge_1' ),
+			'none'         => '',
+		);
+
+		$_POST['_wpnonce'] = $nonces[ $nonce ];
+
+		$result = PledgeForm\process_form_new();
+
+		$this->assertWPError( $result );
+		$this->assertSame( $code, $result->get_error_code() );
+	}
+
+	/**
+	 * Submitted nonces. The form's own one passes the check and reaches the validation, which refuses the empty
+	 * test submission for its missing contributors.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function data_new_pledge_submission_needs_the_form_nonce(): array {
+		return array(
+			'nonce from the form'   => array( 'form', 'contributor_required' ),
+			'nonce for another use' => array( 'other action', 'invalid_nonce' ),
+			'no nonce'              => array( 'none', 'invalid_nonce' ),
+		);
+	}
+
+	/**
 	 * Mail scanners open links to check them. Opening the confirmation link must leave the token usable, so the
 	 * person who clicks the button afterwards still confirms the pledge.
 	 *

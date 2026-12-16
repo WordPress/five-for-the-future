@@ -73,6 +73,13 @@ function render_form_new() {
  * @return int|WP_Error The post ID of the new pledge if the form processed correctly. Otherwise WP_Error.
  */
 function process_form_new() {
+	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), 'new_pledge' ) ) {
+		return new WP_Error(
+			'invalid_nonce',
+			__( 'Your session has expired. Please submit the form again.', 'wporg-5ftf' )
+		);
+	}
+
 	$submission = get_form_submission();
 	$has_error  = check_invalid_submission( $submission, 'create' );
 	if ( $has_error ) {
@@ -91,7 +98,6 @@ function process_form_new() {
 		Pledge\CPT_ID
 	);
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public, unauthenticated pledge form; the pledge is confirmed via an emailed token.
 	$logo_attachment_id = upload_image( $_FILES['org-logo'], $name );
 	if ( is_wp_error( $logo_attachment_id ) ) {
 		return $logo_attachment_id;
