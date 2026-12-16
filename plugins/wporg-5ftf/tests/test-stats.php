@@ -87,6 +87,7 @@ class Test_Stats extends WP_UnitTestCase {
 			'companies'                              => 2,
 			'company_sponsored_contributors'         => 2,
 			'self_sponsored_contributors'            => 3,
+			'affiliated_contributors'                => 2,
 			'self_sponsored_contributor_activity'    => 33.33,
 			'company_sponsored_contributor_activity' => 50.0,
 		);
@@ -174,11 +175,13 @@ class Test_Stats extends WP_UnitTestCase {
 		$actual = get_snapshot_data();
 
 		$this->assertSame( 0, $actual['company_sponsored_contributors'] );
+		$this->assertSame( 1, $actual['affiliated_contributors'] );
 		$this->assertSame( 0.0, $actual['company_sponsored_contributor_activity'] );
 	}
 
 	/**
-	 * A contributor who joins a pledge without hours or teams on their profile doesn't change the stats.
+	 * A contributor who joins a pledge without hours or teams on their profile doesn't change the stats, apart
+	 * from the affiliated total.
 	 *
 	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
 	 */
@@ -205,6 +208,11 @@ class Test_Stats extends WP_UnitTestCase {
 			'post_status' => 'publish',
 		) );
 
-		$this->assertSame( $before, get_snapshot_data() );
+		$after = get_snapshot_data();
+
+		$this->assertSame( $before['affiliated_contributors'] + 1, $after['affiliated_contributors'] );
+
+		unset( $before['affiliated_contributors'], $after['affiliated_contributors'] );
+		$this->assertSame( $before, $after );
 	}
 }

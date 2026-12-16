@@ -89,6 +89,7 @@ function record_snapshot() {
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored hours', $stats['company_sponsored_hours'] );
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored contributors', $stats['company_sponsored_contributors'] );
 	bump_stats_extra( 'five-for-the-future', 'Company-sponsored contributor activity %', $stats['company_sponsored_contributor_activity'] );
+	bump_stats_extra( 'five-for-the-future', 'Affiliated contributors', $stats['affiliated_contributors'] );
 
 	foreach ( array( 'team_company_sponsored_contributors', 'team_self_sponsored_contributors' ) as $key ) {
 		foreach ( $stats[ $key ] as $team => $contributors ) {
@@ -173,6 +174,9 @@ function get_snapshot_data() {
 
 	$snapshot_data['company_sponsored_contributors'] = $counted_company_contributors;
 	$snapshot_data['self_sponsored_contributors']    = count( $all_contributor_profiles ) - $counted_company_contributors;
+
+	// Everyone who confirmed a pledge, with or without hours and teams. It doesn't change the numbers above.
+	$snapshot_data['affiliated_contributors'] = count( $company_contributor_user_ids );
 	$full_users                                      = Contributor\add_user_data_to_xprofile( $all_contributor_profiles );
 	unset( $all_contributor_profiles );
 

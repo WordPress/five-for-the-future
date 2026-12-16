@@ -221,6 +221,7 @@ function get_aggregate_contributor_data_for_pledge( $pledge_id ) {
 	if ( ! $contributor_posts ) {
 		return array(
 			'contributors' => 0,
+			'affiliated'   => 0,
 			'hours'        => 0,
 			'teams'        => array(),
 		);
@@ -256,6 +257,9 @@ function get_aggregate_contributor_data_for_pledge( $pledge_id ) {
 
 	$aggregate_data = array(
 		'contributors' => 0,
+
+		// Everyone who confirmed the pledge, including the contributors who are counted above.
+		'affiliated'   => count( array_unique( $user_ids ) ),
 		'hours'        => 0,
 		'teams'        => array(),
 	);

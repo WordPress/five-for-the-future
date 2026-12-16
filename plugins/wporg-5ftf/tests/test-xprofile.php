@@ -151,7 +151,7 @@ class Test_XProfile extends WP_UnitTestCase {
 
 	/**
 	 * A contributor can join a pledge without hours or teams on their profile. They shouldn't be counted until
-	 * they add them.
+	 * they add them, but they're included in the affiliated total.
 	 *
 	 * @covers WordPressDotOrg\FiveForTheFuture\XProfile\get_aggregate_contributor_data_for_pledge
 	 */
@@ -167,6 +167,7 @@ class Test_XProfile extends WP_UnitTestCase {
 		$data = XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID );
 
 		$this->assertSame( 2, $data['contributors'] );
+		$this->assertSame( 3, $data['affiliated'] );
 		$this->assertSame( 75, $data['hours'] );
 	}
 
@@ -198,6 +199,7 @@ class Test_XProfile extends WP_UnitTestCase {
 		$data = XProfile\get_aggregate_contributor_data_for_pledge( $tenup->ID );
 
 		$this->assertSame( 1, $data['contributors'] );
+		$this->assertSame( 3, $data['affiliated'] );
 		$this->assertSame( 40, $data['hours'] );
 		$this->assertSame( array( 'Core Team' ), $data['teams'] );
 	}
