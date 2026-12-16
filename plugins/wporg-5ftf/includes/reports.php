@@ -152,7 +152,7 @@ function render_company_report_page() {
 		echo ' <td>' . esc_html( $date_created ) . '</td>';
 		echo ' <td>' . esc_html( $date_modified ) . '</td>';
 		echo '</tr>';
-		$export_data[] = array( $pledge->post_title, $pledge->post_status, $hours, $contributors, $usernames, $teams, $company_url, $pledge->guid, $email, $date_created, $date_modified );
+		$export_data[] = array( wp_specialchars_decode( $pledge->post_title, ENT_QUOTES ), $pledge->post_status, $hours, $contributors, $usernames, $teams, $company_url, $pledge->guid, $email, $date_created, $date_modified );
 	}
 	echo '</table>';
 	echo '<p>Total contributors: ' . esc_html( $all_contributors ) . '</p>';
@@ -221,7 +221,8 @@ function render_contributor_report_page() {
 	$export_data = array();
 	foreach ( $contributors as $c ) {
 		$pledge_company       = get_post( $c->post_parent );
-		$pledge_company_title = get_the_title( $pledge_company ) ?? 'unattached';
+		$pledge_company_title = $pledge_company ? get_the_title( $pledge_company ) : 'unattached';
+		$export_company_title = $pledge_company ? wp_specialchars_decode( $pledge_company->post_title, ENT_QUOTES ) : 'unattached';
 		$user_id              = get_post_meta( $c->ID, 'wporg_user_id', true );
 		$xprofile             = $all_contributor_data[ $user_id ] ?? [
 			'team_names'     => [],
@@ -252,7 +253,7 @@ function render_contributor_report_page() {
 
 		echo '<td>' . esc_html( $c->post_status ) . '</td>';
 		echo '</tr>';
-		$export_data[] = array( $user_id, $c->post_title, $pledge_company_title, $xprofile['hours_per_week'], $teams, $user_display_name, $user_email, $last_login, $c->post_status );
+		$export_data[] = array( $user_id, $c->post_title, $export_company_title, $xprofile['hours_per_week'], $teams, $user_display_name, $user_email, $last_login, $c->post_status );
 	}
 	echo '</table>';
 

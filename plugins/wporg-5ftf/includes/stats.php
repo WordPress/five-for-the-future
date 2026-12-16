@@ -325,7 +325,7 @@ function send_inactive_contributor_csv(): void {
 			$contributor['user_login'],
 			'https://profiles.wordpress.org/' . $contributor['user_login'] . '/',
 			$contributor['user_email'],
-			implode( ', ', $contributor['companies'] ),
+			wp_specialchars_decode( implode( ', ', $contributor['companies'] ), ENT_QUOTES ),
 			$contributor['hours_per_week'],
 			implode( ', ', $contributor['team_names'] ),
 			gmdate( 'Y-m-d', $contributor['last_logged_in'] ),
