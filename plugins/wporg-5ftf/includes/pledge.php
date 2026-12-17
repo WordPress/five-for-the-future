@@ -43,6 +43,7 @@ add_action( 'wp_footer', __NAMESPACE__ . '\render_js_templates' );
 // Misc.
 add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
 add_action( '5ftf_send_update_reminders', __NAMESPACE__ . '\send_update_reminders' );
+add_action( '5ftf_deactivate_inactive_pledges', __NAMESPACE__ . '\deactivate_inactive_pledges' );
 
 /**
  * Register all the things.
@@ -406,6 +407,10 @@ function deactivate( $pledge_id, $notify = false, $reason = '' ) {
 	if ( ! is_wp_error( $result ) ) {
 		// Revoke the outstanding confirmation link, so a copy already in a mailbox cannot be followed later.
 		delete_post_meta( $pledge_id, Auth\TOKEN_PREFIX . 'confirm_pledge_email' );
+
+		// A reactivated pledge starts the review cycle again, instead of being deactivated on the next run.
+		delete_post_meta( $pledge_id, '5ftf_inactive_deactivate_date' );
+
 		Contributor\remove_pledge_contributors( $pledge_id );
 	}
 
@@ -604,15 +609,18 @@ function schedule_cron_jobs() {
 	if ( ! wp_next_scheduled( '5ftf_send_update_reminders' ) ) {
 		wp_schedule_event( time(), 'daily', '5ftf_send_update_reminders' );
 	}
+
+	if ( ! wp_next_scheduled( '5ftf_deactivate_inactive_pledges' ) ) {
+		wp_schedule_event( time(), 'daily', '5ftf_deactivate_inactive_pledges' );
+	}
 }
 
 /**
  * Periodically ask companies to review their pledge for accuracy.
  */
 function send_update_reminders(): void {
-	$resend_interval   = 6 * MONTH_IN_SECONDS;
-	$resend_threshold  = time() - ( $resend_interval );
-	$deactivation_date = time() + ( 2 * MONTH_IN_SECONDS );
+	$resend_interval  = 6 * MONTH_IN_SECONDS;
+	$resend_threshold = time() - ( $resend_interval );
 
 	$pledges = get_posts(
 		array(
@@ -652,15 +660,74 @@ function send_update_reminders(): void {
 	);
 
 	foreach ( $pledges as $pledge ) {
-		$contributor_count = absint( $pledge->{'5ftf_pledge-confirmed-contributors'} );
-
-		if ( $contributor_count ) {
+		/*
+		 * Count the confirmed contributors the same way as `deactivate_inactive_pledges()`, rather than using the
+		 * cached count, so that a pledge is not told it will be deactivated when that job would keep it.
+		 */
+		if ( Contributor\get_pledge_contributors( $pledge->ID, 'publish' ) ) {
 			Email\send_pledge_update_email( $pledge );
+			update_post_meta( $pledge->ID, '5ftf_last_update_reminder', time() );
 		} else {
-			Email\send_pledge_inactive_email( $pledge );
-			update_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date', $deactivation_date );
+			send_inactive_notice( $pledge );
+		}
+	}
+}
+
+/**
+ * Tell a pledge without confirmed contributors that it will be deactivated in 2 months, and set that date.
+ *
+ * @param WP_Post $pledge The pledge.
+ */
+function send_inactive_notice( WP_Post $pledge ): void {
+	Email\send_pledge_inactive_email( $pledge );
+	update_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date', time() + ( 2 * MONTH_IN_SECONDS ) );
+	update_post_meta( $pledge->ID, '5ftf_last_update_reminder', time() );
+}
+
+/**
+ * Deactivate the pledges that still have no confirmed contributors after the inactivity notice.
+ *
+ * `send_inactive_notice()` tells those pledges that they will be deactivated in 2 months, and sets the date.
+ * Once it has passed, a pledge that has confirmed contributors again gets back into the review reminders,
+ * and one that still has none is deactivated, if it was notified in the last 2 months. One with an older
+ * notice gets a new one.
+ */
+function deactivate_inactive_pledges(): void {
+	$pledges = get_posts(
+		array(
+			'post_type'      => CPT_ID,
+			'post_status'    => 'publish',
+			'posts_per_page' => 15, // Limit # of emails to maintain IP reputation.
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The date is only stored as meta.
+			'meta_query'     => array(
+				'deactivate_date' => array(
+					'key'     => '5ftf_inactive_deactivate_date',
+					'value'   => time(),
+					'compare' => '<',
+					'type'    => 'NUMERIC',
+				),
+			),
+			'orderby'        => 'deactivate_date',
+			'order'          => 'DESC', // Newest first, so a pledge is not held up by older ones until its notice is too old.
+		)
+	);
+
+	foreach ( $pledges as $pledge ) {
+		// Count them now, rather than trusting the cached count, so a pledge is never removed by mistake.
+		if ( Contributor\get_pledge_contributors( $pledge->ID, 'publish' ) ) {
+			delete_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date' );
+			continue;
 		}
 
-		update_post_meta( $pledge->ID, '5ftf_last_update_reminder', time() );
+		/*
+		 * A date that passed more than a week ago is from an older notice, for example one sent before this job
+		 * existed. The company may not remember it, so it gets a new notice and another 2 months.
+		 */
+		if ( (int) $pledge->{'5ftf_inactive_deactivate_date'} < time() - WEEK_IN_SECONDS ) {
+			send_inactive_notice( $pledge );
+			continue;
+		}
+
+		deactivate( $pledge->ID, true, 'No confirmed contributors 2 months after the inactivity notice.' );
 	}
 }
