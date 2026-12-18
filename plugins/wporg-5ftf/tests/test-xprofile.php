@@ -1,6 +1,6 @@
 <?php
 
-use WordPressDotOrg\FiveForTheFuture\{ Contributor, XProfile };
+use WordPressDotOrg\FiveForTheFuture\{ Contributor, Reports, XProfile };
 use WordPressDotOrg\FiveForTheFuture\Tests\Helpers as TestHelpers;
 
 defined( 'WPINC' ) || die();
@@ -181,5 +181,50 @@ class Test_XProfile extends WP_UnitTestCase {
 	 */
 	public function test_core_program_team_has_a_badge(): void {
 		$this->assertNotContains( 'badge-unknown', XProfile\get_association_classes( 'Core Program Team' ) );
+	}
+
+	/**
+	 * Each Contributor Report row shows the hours the contributor gives through that row's pledge, as the
+	 * pledge pages count them.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Reports\render_contributor_report_page
+	 */
+	public function test_contributor_report_hours_count_the_split(): void {
+		$tenup    = self::$pledges['10up'];
+		$bluehost = self::$pledges['bluehost'];
+		$this->add_confirmed_contributors( $tenup, array( self::$users['jane'], self::$users['ashish'] ) );
+		$this->add_confirmed_contributors( $bluehost, array( self::$users['jane'], self::$users['kimi'] ) );
+
+		// Jane's total is 40: 10 for 10up, none for BlueHost and 30 of her own time. Kimi's total is 5.
+		update_user_meta(
+			self::$users['jane']->ID,
+			XProfile\HOURS_SPLIT_META_KEY,
+			array(
+				$tenup->ID => 10,
+				'self'     => 30,
+			)
+		);
+		update_user_meta( self::$users['kimi']->ID, XProfile\HOURS_SPLIT_META_KEY, array( $bluehost->ID => 50 ) );
+
+		$_GET['status'] = 'publish';
+		ob_start();
+		Reports\render_contributor_report_page();
+		ob_end_clean();
+		unset( $_GET['status'] );
+
+		$hours = array();
+		foreach ( get_transient( 'wporg_5ftf_contributor_report_publish' ) as $row ) {
+			$hours[ $row[1] . ' / ' . $row[2] ] = $row[3];
+		}
+		ksort( $hours );
+
+		$expected = array(
+			'ashish / 10up'   => 35,
+			'jane / 10up'     => 10,
+			'jane / BlueHost' => 0,
+			'kimi / BlueHost' => 5,
+		);
+
+		$this->assertSame( $expected, $hours );
 	}
 }

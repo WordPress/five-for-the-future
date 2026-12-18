@@ -189,6 +189,11 @@ function render_contributor_report_page() {
 	}
 
 	$all_contributor_data = XProfile\get_all_xprofile_contributors_indexed();
+	$user_ids             = array();
+	foreach ( $contributors as $c ) {
+		$user_ids[] = get_post_meta( $c->ID, 'wporg_user_id', true );
+	}
+	$hours_splits = XProfile\get_contributor_hours_splits( $user_ids );
 	?>
 	<p>
 		<b>Total:</b><?php echo count( $contributors ); ?>
@@ -235,11 +240,18 @@ function render_contributor_report_page() {
 		$last_login           = get_user_meta( $user_id, 'last_logged_in', true );
 		$last_activity        = get_user_meta( $user_id, 'last_activity_tracker', true );
 		$teams                = str_replace( ' Team', '', implode( ',', $xprofile_teams ) );
+		$hours                = $xprofile['hours_per_week'];
+
+		// When the contributor splits their total, only the hours they give through this pledge count.
+		if ( isset( $hours_splits[ $user_id ] ) ) {
+			$hours = min( $hours, absint( $hours_splits[ $user_id ][ $c->post_parent ] ?? 0 ) );
+		}
+
 		echo '<tr>';
 		echo '<td>' . absint( $user_id ) . '</td>';
 		echo '<td>' . esc_html( $c->post_title ) . '</td>';
 		echo '<td>' . esc_html( $pledge_company_title ) . '</td>';
-		echo '<td>' . esc_html( $xprofile['hours_per_week'] ) . '</td>';
+		echo '<td>' . esc_html( $hours ) . '</td>';
 		echo '<td>' . esc_html( $teams ) . '</td>';
 		echo '<td>' . esc_html( $user_display_name ) . '</td>';
 		echo '<td>' . esc_html( $user_email ) . '</td>';
@@ -253,7 +265,7 @@ function render_contributor_report_page() {
 
 		echo '<td>' . esc_html( $c->post_status ) . '</td>';
 		echo '</tr>';
-		$export_data[] = array( $user_id, $c->post_title, $export_company_title, $xprofile['hours_per_week'], $teams, $user_display_name, $user_email, $last_login, $c->post_status );
+		$export_data[] = array( $user_id, $c->post_title, $export_company_title, $hours, $teams, $user_display_name, $user_email, $last_login, $c->post_status );
 	}
 	echo '</table>';
 
