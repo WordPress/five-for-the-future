@@ -242,8 +242,8 @@ function remove_contributor( $contributor_post_id ) {
 	);
 
 	// `pending` contributors never confirmed they were associated with the company, so their profile data isn't
-	// tied to the pledge, and shouldn't be reset. If a user has multiple sponsors, we don't know which hours are
-	// sponsored by which company, so just leave them all.
+	// tied to the pledge, and shouldn't be reset. A user who still has another confirmed sponsor keeps their
+	// profile data, because it may still be used for that pledge.
 	if ( 'publish' === $old_status && ! $has_additional_sponsors ) {
 		$user = get_user_by( 'login', $contributor->post_title );
 
