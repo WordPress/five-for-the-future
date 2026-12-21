@@ -182,7 +182,7 @@ function get_snapshot_data() {
 
 	// Everyone who confirmed a pledge, with or without hours and teams. It doesn't change the numbers above.
 	$snapshot_data['affiliated_contributors'] = count( $company_contributor_user_ids );
-	$full_users                                      = Contributor\add_user_data_to_xprofile( $all_contributor_profiles );
+	$full_users                               = Contributor\add_user_data_to_xprofile( $all_contributor_profiles );
 	unset( $all_contributor_profiles );
 
 	foreach ( $full_users as $user ) {
