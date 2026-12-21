@@ -10,8 +10,25 @@ defined( 'WPINC' ) || die();
  * @group stats
  */
 class Test_Stats extends WP_UnitTestCase {
+	/**
+	 * Fixture users, keyed by username.
+	 *
+	 * @var WP_User[]
+	 */
 	protected static $users;
+
+	/**
+	 * Fixture pages, keyed by slug.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pages;
+
+	/**
+	 * Fixture pledges, keyed by organization.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pledges;
 
 	/**
@@ -54,14 +71,18 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_jane_id      = $tenup_contributors[ $jane->user_login ];
 		$tenup_ashish_id    = $tenup_contributors[ $ashish->user_login ];
 
-		wp_update_post( array(
-			'ID'          => $tenup_jane_id,
-			'post_status' => 'publish',
-		) );
-		wp_update_post( array(
-			'ID'          => $tenup_ashish_id,
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $tenup_jane_id,
+				'post_status' => 'publish',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $tenup_ashish_id,
+				'post_status' => 'publish',
+			)
+		);
 
 		$expected = array(
 			'company_sponsored_hours'                => 75,
@@ -108,17 +129,23 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_contributors = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login, $ashish->user_login ) );
 
 		foreach ( $tenup_contributors as $contributor_id ) {
-			wp_update_post( array(
-				'ID'          => $contributor_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
 		}
 
 		// Jane's profile total is 40: 30 for 10up and 10 of her own time.
-		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array(
-			$tenup->ID => 30,
-			'self'     => 10,
-		) );
+		update_user_meta(
+			$jane->ID,
+			XProfile\HOURS_SPLIT_META_KEY,
+			array(
+				$tenup->ID => 30,
+				'self'     => 10,
+			)
+		);
 
 		$actual = get_snapshot_data();
 
@@ -138,10 +165,12 @@ class Test_Stats extends WP_UnitTestCase {
 		$tenup_contributors = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login, $ashish->user_login ) );
 
 		foreach ( $tenup_contributors as $contributor_id ) {
-			wp_update_post( array(
-				'ID'          => $contributor_id,
-				'post_status' => 'publish',
-			) );
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
 		}
 
 		update_user_meta( $jane->ID, XProfile\HOURS_SPLIT_META_KEY, array( 'self' => 50 ) );
@@ -186,16 +215,8 @@ class Test_Stats extends WP_UnitTestCase {
 		global $wpdb;
 
 		$tenup = self::$pledges['10up'];
-		$jane  = self::$users['jane'];
 		$kimi  = self::$users['kimi'];
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
-
-		// The snapshot needs at least one confirmed contributor, or calculating the activity percentages divides by 0.
-		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login ) );
-		wp_update_post( array(
-			'ID'          => $contributor_ids[ $jane->user_login ],
-			'post_status' => 'publish',
-		) );
 
 		$before = get_snapshot_data();
 
@@ -206,5 +227,43 @@ class Test_Stats extends WP_UnitTestCase {
 		) );
 
 		$this->assertSame( $before, get_snapshot_data() );
+	}
+
+	/**
+	 * A group without contributors has no activity, instead of the snapshot failing on a division by zero.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
+	 * @dataProvider data_get_snapshot_with_an_empty_group
+	 *
+	 * @param string[] $company_sponsored Usernames to publish as company-sponsored contributors.
+	 * @param string   $empty_group       The activity key of the group left without contributors.
+	 */
+	public function test_get_snapshot_with_an_empty_group( array $company_sponsored, string $empty_group ): void {
+		$contributors = Contributor\add_pledge_contributors( self::$pledges['10up']->ID, $company_sponsored );
+
+		foreach ( $contributors as $contributor_id ) {
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		$actual = get_snapshot_data();
+
+		$this->assertSame( 0.0, $actual[ $empty_group ] );
+	}
+
+	/**
+	 * Groups left without contributors.
+	 *
+	 * @return array
+	 */
+	public function data_get_snapshot_with_an_empty_group(): array {
+		return array(
+			'no company-sponsored contributors' => array( array(), 'company_sponsored_contributor_activity' ),
+			'no self-sponsored contributors'    => array( array( 'jane', 'ashish', 'kimi', 'andrea', 'caleb' ), 'self_sponsored_contributor_activity' ),
+		);
 	}
 }

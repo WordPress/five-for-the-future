@@ -6,9 +6,11 @@
 	"support": {
 		"issues": "https://github.com/WordPress/five-for-the-future/issues"
 	},
+	"minimum-stability": "alpha",
+	"prefer-stable": true,
 	"config": {
 		"platform": {
-			"php": "7.4"
+			"php": "8.4"
 		},
 		"vendor-dir": "mu-plugins/vendor",
 		"_comment": "Work around `test:watch` timeout, see https://github.com/spatie/phpunit-watcher/issues/63#issuecomment-545633709",
@@ -42,6 +44,10 @@
 			"url": "git@github.com:WordPress/wporg-parent-2021.git"
 		},
 		{
+			"type": "vcs",
+			"url": "git@github.com:WordPress/wporg-repo-tools.git"
+		},
+		{
 			"type": "package",
 			"package": [
 				{
@@ -69,11 +75,8 @@
 	],
 	"require-dev" : {
 		"composer/installers": "~1.0",
-		"dealerdirect/phpcodesniffer-composer-installer": "^0.7.0",
-		"phpcompatibility/phpcompatibility-wp": "*",
 		"phpunit/phpunit": "^9",
 		"spatie/phpunit-watcher": "^1.23",
-		"wp-coding-standards/wpcs": "^3.4.1",
 		"wordpress-meta/pub": "1",
 		"wordpress-meta/handbook": "2",
 		"wpackagist-plugin/gutenberg": "*",
@@ -81,6 +84,7 @@
 		"wpackagist-plugin/wordpress-importer": "*",
 		"wporg/wporg-mu-plugins": "dev-build",
 		"wporg/wporg-parent-2021": "dev-build",
+		"wporg/wporg-repo-tools": "dev-trunk",
 		"yoast/phpunit-polyfills": "^1.1"
 	},
 	"scripts": {

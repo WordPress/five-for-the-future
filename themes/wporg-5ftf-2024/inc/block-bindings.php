@@ -51,9 +51,11 @@ function get_meta_binding_value( $args, $block ) {
 		case 'org-contribution-details':
 			$contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block->context['postId'] );
 			return sprintf(
+				/* translators: 1: Organization name, 2: Number of contributors, 3: Number of hours, 4: Number of teams. */
 				__( '%1$s sponsors %2$s for a total of <strong>%3$s&nbsp;hours</strong> per week across <strong>%4$d&nbsp;teams</strong>.', 'wporg-5ftf' ),
 				get_the_title( $block->context['postId'] ),
 				sprintf(
+					/* translators: %d: Number of contributors. */
 					_n( '<strong>%d&nbsp;contributor</strong>', '<strong>%d&nbsp;contributors</strong>', $contribution_data['contributors'], 'wporg-5ftf' ),
 					number_format_i18n( absint( $contribution_data['contributors'] ) )
 				),
@@ -78,16 +80,18 @@ function get_meta_binding_value( $args, $block ) {
 				return '';
 			}
 
-			$user = wp_get_current_user();
+			$user         = wp_get_current_user();
 			$profile_data = XProfile\get_contributor_user_data( $user->ID );
 
-			$contributor_publish_query = new \WP_Query( array(
-				'title'          => $user->user_login,
-				'post_type'      => CONTRIBUTOR_POST_TYPE,
-				'post_status'    => array( 'publish' ),
-				'posts_per_page' => 100,
-				'fields'         => 'ids',
-			) );
+			$contributor_publish_query = new \WP_Query(
+				array(
+					'title'          => $user->user_login,
+					'post_type'      => CONTRIBUTOR_POST_TYPE,
+					'post_status'    => array( 'publish' ),
+					'posts_per_page' => 100,
+					'fields'         => 'ids',
+				)
+			);
 			$pledge_count              = $contributor_publish_query->found_posts;
 
 			if ( empty( $profile_data['hours_per_week'] ) ) {
@@ -95,33 +99,37 @@ function get_meta_binding_value( $args, $block ) {
 					return '';
 				}
 
-				return esc_html( sprintf(
-					/* translators: %s is the number of organizations. */
+				return esc_html(
+					sprintf(
+						/* translators: %s: Number of organizations. */
+						_n(
+							'You’re affiliated with %s organization.',
+							'You’re affiliated with %s organizations.',
+							$pledge_count,
+							'wporg-5ftf'
+						),
+						number_format_i18n( $pledge_count )
+					)
+				);
+			}
+
+			return wp_kses_data(
+				sprintf(
+				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
 					_n(
-						'You’re affiliated with %s organization.',
-						'You’re affiliated with %s organizations.',
+						'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
+						'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
 						$pledge_count,
 						'wporg-5ftf'
 					),
-					number_format_i18n( $pledge_count )
-				) );
-			}
-
-			return wp_kses_data( sprintf(
-				/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
-				_n(
-					'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
-					'You pledge <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+					$profile_data['hours_per_week'],
 					$pledge_count,
-					'wporg-5ftf'
-				),
-				$profile_data['hours_per_week'],
-				$pledge_count,
-				sprintf(
-					'<a aria-label="%1$s" href="https://profiles.wordpress.org/me/profile/edit/group/5/">%2$s</a>',
-					__( 'edit hours pledged', 'wporg-5ftf' ),
-					__( '(edit)', 'wporg-5ftf' )
+					sprintf(
+						'<a aria-label="%1$s" href="https://profiles.wordpress.org/me/profile/edit/group/5/">%2$s</a>',
+						__( 'edit hours pledged', 'wporg-5ftf' ),
+						__( '(edit)', 'wporg-5ftf' )
+					)
 				)
-			) );
+			);
 	}
 }

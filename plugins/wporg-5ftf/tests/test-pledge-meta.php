@@ -21,10 +21,12 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 	 * @return int The new pledge's post ID.
 	 */
 	protected function create_pledge( string $description = 'StoredCanary' ): int {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+			)
+		);
 
 		update_post_meta( $pledge_id, PledgeMeta\META_PREFIX . 'org-description', $description );
 
@@ -142,12 +144,13 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 	/**
 	 * Builds a submission that is valid apart from the field under test.
 	 *
-	 * @param string $field Submission key to set.
-	 * @param string $value Value for that key.
+	 * @param string            $field Submission key to set.
+	 * @param string|false|null $value Value for that key. The form filter gives false for an invalid value and null
+	 *                                 for a missing field.
 	 *
 	 * @return array
 	 */
-	protected function submission( string $field, string $value ): array {
+	protected function submission( string $field, $value ): array {
 		return array_merge(
 			array(
 				'org-name'         => 'Fixture Org',
@@ -157,6 +160,54 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 			),
 			array( $field => $value )
 		);
+	}
+
+	/**
+	 * Editing a pledge needs a valid admin email, like creating one. The form filter turns an address PHP rejects
+	 * into `false`, and saving that would empty the stored address and unpublish the pledge.
+	 *
+	 * @dataProvider data_update_refuses_invalid_email
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeForm\check_invalid_submission
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\has_required_pledge_meta
+	 *
+	 * @param false|null $email Value the form filter gives for the email field.
+	 * @param string     $code  Expected error code.
+	 *
+	 * @return void
+	 */
+	public function test_update_refuses_invalid_email( $email, string $code ): void {
+		$submission = $this->submission( 'org-pledge-email', $email );
+
+		$required = PledgeMeta\has_required_pledge_meta( $submission, 'update' );
+		$error    = PledgeForm\check_invalid_submission( $submission, 'update' );
+
+		$this->assertWPError( $required );
+		$this->assertSame( $code, $required->get_error_code() );
+		$this->assertWPError( $error );
+		$this->assertSame( $code, $error->get_error_code() );
+	}
+
+	/**
+	 * Email values the form filter can give for an edit that must be refused.
+	 *
+	 * @return array<string, array{false|null, string}>
+	 */
+	public function data_update_refuses_invalid_email(): array {
+		return array(
+			'address PHP rejects' => array( false, 'required_field_invalid' ),
+			'field missing'       => array( null, 'required_field_empty' ),
+		);
+	}
+
+	/**
+	 * An edit with a valid admin email still goes through.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeForm\check_invalid_submission
+	 *
+	 * @return void
+	 */
+	public function test_update_accepts_valid_email(): void {
+		$this->assertFalse( PledgeForm\check_invalid_submission( $this->submission( 'org-pledge-email', 'new-admin@example.org' ), 'update' ) );
 	}
 
 	/**
@@ -208,5 +259,38 @@ class Test_Pledge_Meta extends WP_UnitTestCase {
 		} else {
 			$this->assertFalse( $error );
 		}
+	}
+
+	/**
+	 * When wp-admin can't save the pledge fields, the admin is told why instead of seeing "Post updated.".
+	 *
+	 * `save_pledge()` reads `INPUT_POST`, which can't be mocked, so this starts at the function it calls.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\report_save_error
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\render_save_error
+	 */
+	public function test_admin_is_told_why_the_pledge_was_not_saved(): void {
+		wp_set_current_user( 1 );
+		// The website as `FILTER_VALIDATE_URL` leaves it for "https://www.müller.de", which the browser accepts.
+		$submission = array_merge( $this->submission( 'org-name', 'Fixture Org' ), array( 'org-url' => false ) );
+		$error      = PledgeMeta\has_required_pledge_meta( $submission, 'update' );
+
+		PledgeMeta\report_save_error( $error );
+
+		$this->assertSame(
+			'post.php?post=5&action=edit',
+			apply_filters( 'redirect_post_location', 'post.php?post=5&action=edit&message=1', 5 )
+		);
+
+		ob_start();
+		PledgeMeta\render_save_error();
+		$notice = ob_get_clean();
+
+		$this->assertStringContainsString( 'notice-error', $notice );
+		$this->assertStringContainsString( 'The <code>org-url</code> field has an invalid value.', $notice );
+
+		ob_start();
+		PledgeMeta\render_save_error();
+		$this->assertSame( '', ob_get_clean(), 'The notice is shown once.' );
 	}
 }

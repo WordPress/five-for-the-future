@@ -28,10 +28,13 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 		<p class="my-pledges__pledge-date">
 			<?php
 			if ( 'publish' === $contributor_post->post_status ) {
-				echo esc_html( sprintf(
-					__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
-					gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
-				) );
+				echo esc_html(
+					sprintf(
+						/* translators: %s: Date the contributor confirmed the pledge. */
+						__( 'You confirmed this pledge on %s', 'wporg-5ftf' ),
+						gmdate( get_option( 'date_format' ), strtotime( $contributor_post->post_date ) )
+					)
+				);
 			} else {
 				esc_html_e( 'This organization would like to list you as an affiliated contributor.', 'wporg-5ftf' );
 			}

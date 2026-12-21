@@ -13,12 +13,12 @@ const CPT_ID                      = FiveForTheFuture\PREFIX . '_' . SLUG;
 const JOIN_KEY_META               = FiveForTheFuture\PREFIX . '_join-key';
 const INACTIVITY_THRESHOLD_MONTHS = 3;
 
-add_action( 'init',                                      __NAMESPACE__ . '\register_custom_post_type', 0 );
-add_action( 'init',                                      __NAMESPACE__ . '\schedule_cron_jobs' );
-add_filter( 'manage_edit-' . CPT_ID . '_columns',        __NAMESPACE__ . '\add_list_table_columns' );
+add_action( 'init', __NAMESPACE__ . '\register_custom_post_type', 0 );
+add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
+add_filter( 'manage_edit-' . CPT_ID . '_columns', __NAMESPACE__ . '\add_list_table_columns' );
 add_action( 'manage_' . CPT_ID . '_posts_custom_column', __NAMESPACE__ . '\populate_list_table_columns', 10, 2 );
-add_filter( 'wp_nav_menu_objects',                       __NAMESPACE__ . '\hide_my_pledges_when_logged_out', 10 );
-add_action( 'notify_inactive_contributors',              __NAMESPACE__ . '\notify_inactive_contributors' );
+add_filter( 'wp_nav_menu_objects', __NAMESPACE__ . '\hide_my_pledges_when_logged_out', 10 );
+add_action( 'notify_inactive_contributors', __NAMESPACE__ . '\notify_inactive_contributors' );
 
 add_shortcode( '5ftf_my_pledges', __NAMESPACE__ . '\render_my_pledges' );
 
@@ -233,11 +233,13 @@ function remove_contributor( $contributor_post_id ) {
 		Email\send_contributor_removed_email( $pledge_id, $contributor );
 	}
 
-	$has_additional_sponsors = get_posts( array(
-		'post_type'   => CPT_ID,
-		'title'       => $contributor->post_title,
-		'post_status' => 'publish',
-	) );
+	$has_additional_sponsors = get_posts(
+		array(
+			'post_type'   => CPT_ID,
+			'title'       => $contributor->post_title,
+			'post_status' => 'publish',
+		)
+	);
 
 	// `pending` contributors never confirmed they were associated with the company, so their profile data isn't
 	// tied to the pledge, and shouldn't be reset. If a user has multiple sponsors, we don't know which hours are
@@ -297,11 +299,15 @@ function get_pledge_contributors( $pledge_id, $status = 'publish', $contributor_
 		if ( empty( $posts ) ) {
 			$posts = $initial;
 		} else {
-			$posts = array_reduce( $posts, function ( $carry, WP_Post $item ) {
-				$carry[ $item->post_status ][] = $item;
+			$posts = array_reduce(
+				$posts,
+				function ( $carry, WP_Post $item ) {
+					$carry[ $item->post_status ][] = $item;
 
-				return $carry;
-			}, $initial );
+					return $carry;
+				},
+				$initial
+			);
 		}
 	}
 
@@ -338,7 +344,9 @@ function get_pledge_contributors_data( $pledge_id ) {
 					'displayName'   => $contributor->display_name,
 					'publishDate'   => get_the_date( '', $contributor_post ),
 					'resendLabel'   => __( 'Resend Confirmation', 'wporg-5ftf' ),
+					/* translators: %s: Contributor username. */
 					'removeConfirm' => sprintf( __( 'Remove %s from this pledge?', 'wporg-5ftf' ), $name ),
+					/* translators: %s: Contributor username. */
 					'removeLabel'   => sprintf( __( 'Remove %s', 'wporg-5ftf' ), $name ),
 				);
 			},
@@ -358,9 +366,12 @@ function get_pledge_contributors_data( $pledge_id ) {
  * @return WP_User[]
  */
 function get_contributor_user_objects( array $contributor_posts ) {
-	return array_map( function ( WP_Post $post ) {
-		return get_user_by( 'login', $post->post_title );
-	}, $contributor_posts );
+	return array_map(
+		function ( WP_Post $post ) {
+			return get_user_by( 'login', $post->post_title );
+		},
+		$contributor_posts
+	);
 }
 
 /**
@@ -379,6 +390,10 @@ function get_contributor_user_ids( $contributor_posts ) {
 
 	$usernames = wp_list_pluck( $contributor_posts, 'post_title' );
 
+	if ( empty( $usernames ) ) {
+		return array();
+	}
+
 	/*
 	 * Generate placeholders dynamically, so that each username will be quoted individually rather than as a
 	 * single string.
@@ -393,6 +408,7 @@ function get_contributor_user_ids( $contributor_posts ) {
 		WHERE user_login IN( $usernames_placeholders )
 	";
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Resolves many usernames in one query.
 	$user_ids = $wpdb->get_col(
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- phpcs is confused by the variable, but it does correctly prepare.
 		$wpdb->prepare( $query, $usernames )
@@ -443,19 +459,23 @@ function render_my_pledges() {
 
 	add_contributor_from_join_link( $user, $join_link_args );
 
-	$contributor_pending_posts = get_posts( array(
-		'title'       => $user->user_login,
-		'post_type'   => CPT_ID,
-		'post_status' => array( 'pending' ),
-		'numberposts' => 100,
-	) );
+	$contributor_pending_posts = get_posts(
+		array(
+			'title'       => $user->user_login,
+			'post_type'   => CPT_ID,
+			'post_status' => array( 'pending' ),
+			'numberposts' => 100,
+		)
+	);
 
-	$contributor_publish_posts = get_posts( array(
-		'title'       => $user->user_login,
-		'post_type'   => CPT_ID,
-		'post_status' => array( 'publish' ),
-		'numberposts' => 100,
-	) );
+	$contributor_publish_posts = get_posts(
+		array(
+			'title'       => $user->user_login,
+			'post_type'   => CPT_ID,
+			'post_status' => array( 'publish' ),
+			'numberposts' => 100,
+		)
+	);
 
 	$confirmed_pledge_ids = wp_list_pluck( $contributor_publish_posts, 'ID' );
 
@@ -517,10 +537,12 @@ function process_my_pledges_form() {
 			return 'That invitation is no longer available.';
 		}
 
-		wp_update_post( array(
-			'ID'          => $contributor_post->ID,
-			'post_status' => $new_status,
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_post->ID,
+				'post_status' => $new_status,
+			)
+		);
 	} elseif ( 'trash' === $new_status && 'trash' !== $contributor_post->post_status ) {
 		remove_contributor( $contributor_post->ID );
 	}
@@ -643,14 +665,16 @@ function add_contributor_from_join_link( $user, $args ) {
 	 * Trashed posts count too: someone who was removed, declined, or left can't put themselves back through the
 	 * link, only the pledge admin can.
 	 */
-	$existing = get_posts( array(
-		'title'       => $user->user_login,
-		'post_type'   => CPT_ID,
-		'post_parent' => $args['join'],
-		'post_status' => array( 'pending', 'publish', 'trash' ),
-		'numberposts' => 1,
-		'fields'      => 'ids',
-	) );
+	$existing = get_posts(
+		array(
+			'title'       => $user->user_login,
+			'post_type'   => CPT_ID,
+			'post_parent' => $args['join'],
+			'post_status' => array( 'pending', 'publish', 'trash' ),
+			'numberposts' => 1,
+			'fields'      => 'ids',
+		)
+	);
 
 	if ( ! $existing ) {
 		add_pledge_contributors( $args['join'], array( $user->user_login ) );
@@ -677,12 +701,17 @@ function parse_contributors( $contributors, $pledge_id = null ) {
 	if ( $pledge_id ) {
 		$pledge_contributors = get_pledge_contributors( $pledge_id, 'all' );
 		$existing_usernames  = wp_list_pluck(
-			$pledge_contributors['publish'] + $pledge_contributors['pending'],
+			array_merge( $pledge_contributors['publish'], $pledge_contributors['pending'] ),
 			'post_title'
 		);
 	}
 
 	foreach ( $contributors as $wporg_username ) {
+		// A trailing or doubled comma leaves an empty entry, which is not a username to check.
+		if ( '' === trim( $wporg_username ) ) {
+			continue;
+		}
+
 		$sanitized_username = sanitize_user( $wporg_username );
 		$user               = get_user_by( 'login', $sanitized_username );
 
@@ -773,7 +802,10 @@ function get_inactive_contributor_batch(): array {
 	$batch_size = 500; // This can be large because most users will be pruned later on.
 	$offset     = absint( get_option( '5ftf_inactive_contributors_offset', 0 ) );
 
-	$user_xprofiles = $wpdb->get_results( $wpdb->prepare( '
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Batch read of the BuddyPress profile table, which has no API for this.
+	$user_xprofiles = $wpdb->get_results(
+		$wpdb->prepare(
+			'
 		SELECT user_id, GROUP_CONCAT( field_id ) AS field_ids, GROUP_CONCAT( value ) AS field_values
 		FROM `bpmain_bp_xprofile_data`
 		WHERE field_id IN ( %d, %d )
@@ -781,11 +813,12 @@ function get_inactive_contributor_batch(): array {
 		ORDER BY user_id ASC
 		LIMIT %d
 		OFFSET %d',
-		XProfile\FIELD_IDS['hours_per_week'],
-		XProfile\FIELD_IDS['team_names'],
-		$batch_size,
-		$offset
-	) );
+			XProfile\FIELD_IDS['hours_per_week'],
+			XProfile\FIELD_IDS['team_names'],
+			$batch_size,
+			$offset
+		)
+	);
 
 	if ( $user_xprofiles ) {
 		// We haven't reached the end of the totals rows yet.
@@ -988,9 +1021,12 @@ function get_inactive_contributors(): array {
 	$inactive_users            = XProfile\prepare_xprofile_contribution_data( $inactive_contributor_data );
 
 	// `add_user_data_to_xprofile()` expects an array of objects.
-	array_walk( $inactive_users, function ( &$value ) {
-		$value = (object) $value;
-	} );
+	array_walk(
+		$inactive_users,
+		function ( &$value ) {
+			$value = (object) $value;
+		}
+	);
 
 	$inactive_users = add_user_data_to_xprofile( $inactive_users );
 	$inactive_users = prune_unnotifiable_users( $inactive_users );
@@ -1041,7 +1077,7 @@ function get_companies_for_contributors( array $usernames ): array {
 	";
 
 	// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- It is prepared, PHPCS just doesn't like $username_placeholders. That's necessary until https://core.trac.wordpress.org/ticket/54042 is merged, though.
-	$companies = $wpdb->get_results( $wpdb->prepare( $query, $usernames ) );
+	$companies = $wpdb->get_results( $wpdb->prepare( $query, $usernames ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off join of contributors to their pledges.
 
 	foreach ( $companies as $company ) {
 		$username_companies[ $company->username ][] = $company->company_name;

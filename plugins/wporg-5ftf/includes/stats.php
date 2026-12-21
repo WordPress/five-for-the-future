@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Track and display key metrics for the program, to measure growth and effectiveness.
  */
@@ -17,8 +16,8 @@ defined( 'WPINC' ) || die();
 
 const CPT_ID = PREFIX . '_stats_snapshot'; // Deprecated, new stats are in MC.
 
-add_action( 'init',       __NAMESPACE__ . '\register_post_types' );
-add_action( 'init',       __NAMESPACE__ . '\schedule_cron_jobs' );
+add_action( 'init', __NAMESPACE__ . '\register_post_types' );
+add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
 add_action( 'admin_menu', __NAMESPACE__ . '\add_admin_pages' );
 add_action( 'admin_init', __NAMESPACE__ . '\send_inactive_contributor_csv' );
 
@@ -128,11 +127,13 @@ function get_snapshot_data() {
 		'inactive_contributor_ids'            => array(),
 	);
 
-	$companies = new WP_Query( array(
-		'post_type'   => Pledge\CPT_ID,
-		'post_status' => 'publish',
-		'numberposts' => 1, // We only need `found_posts`, not the posts themselves.
-	) );
+	$companies = new WP_Query(
+		array(
+			'post_type'   => Pledge\CPT_ID,
+			'post_status' => 'publish',
+			'numberposts' => 1, // We only need `found_posts`, not the posts themselves.
+		)
+	);
 
 	$snapshot_data['companies'] = $companies->found_posts;
 	unset( $companies );
@@ -142,11 +143,13 @@ function get_snapshot_data() {
 	 * doesn't currently support `post_title`, but it may be possible with filters like `posts_fields`
 	 * or `posts_fields_request`. That was premature at the time this code was written, though.
 	 */
-	$company_sponsored_contributors = get_posts( array(
-		'post_type'   => Contributor\CPT_ID,
-		'post_status' => 'publish',
-		'numberposts' => -1,
-	) );
+	$company_sponsored_contributors = get_posts(
+		array(
+			'post_type'   => Contributor\CPT_ID,
+			'post_status' => 'publish',
+			'numberposts' => -1,
+		)
+	);
 
 	/*
 	 * Removing duplicates because a user sponsored by multiple companies will have multiple contributor posts,
@@ -216,14 +219,9 @@ function get_snapshot_data() {
 	ksort( $snapshot_data['team_company_sponsored_contributors'] );
 	ksort( $snapshot_data['team_self_sponsored_contributors'] );
 
-	// Either count can be 0, for example before anyone has joined a pledge.
-	$snapshot_data['self_sponsored_contributor_activity'] = $snapshot_data['self_sponsored_contributors']
-		? round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 )
-		: 0.0;
-
-	$snapshot_data['company_sponsored_contributor_activity'] = $snapshot_data['company_sponsored_contributors']
-		? round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 )
-		: 0.0;
+	// A group can be empty, as on a new site, and then has no activity.
+	$snapshot_data['self_sponsored_contributor_activity']    = $snapshot_data['self_sponsored_contributors'] ? round( $active_self_sponsored_contributors / $snapshot_data['self_sponsored_contributors'] * 100, 2 ) : 0.0;
+	$snapshot_data['company_sponsored_contributor_activity'] = $snapshot_data['company_sponsored_contributors'] ? round( $active_company_sponsored_contributors / $snapshot_data['company_sponsored_contributors'] * 100, 2 ) : 0.0;
 
 	return $snapshot_data;
 }
@@ -237,11 +235,13 @@ function get_snapshot_data() {
  * @return string
  */
 function render_shortcode() {
-	$snapshots = get_posts( array(
-		'post_type'      => CPT_ID,
-		'posts_per_page' => 500,
-		'order'          => 'ASC',
-	) );
+	$snapshots = get_posts(
+		array(
+			'post_type'      => CPT_ID,
+			'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Shows every historical snapshot, which stay well under this.
+			'order'          => 'ASC',
+		)
+	);
 
 	$stat_keys = array(
 		PREFIX . '_total_pledged_hours',
@@ -323,7 +323,7 @@ function send_inactive_contributor_csv(): void {
 	if (
 		! isset( $_POST['5ftf_download_inactive_contributors'] ) ||
 		! current_user_can( 'manage_options' ) ||
-		! wp_verify_nonce( $_POST['_wpnonce'], '5ftf_download_inactive_contributors' )
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), '5ftf_download_inactive_contributors' )
 	) {
 		return;
 	}
@@ -336,18 +336,20 @@ function send_inactive_contributor_csv(): void {
 			$contributor['user_login'],
 			'https://profiles.wordpress.org/' . $contributor['user_login'] . '/',
 			$contributor['user_email'],
-			implode( ', ', $contributor['companies'] ),
+			wp_specialchars_decode( implode( ', ', $contributor['companies'] ), ENT_QUOTES ),
 			$contributor['hours_per_week'],
 			implode( ', ', $contributor['team_names'] ),
 			gmdate( 'Y-m-d', $contributor['last_logged_in'] ),
 		);
 	}
 
-	$exporter = new Export_CSV( array(
-		'filename' => 'inactive-contributors',
-		'headers'  => array( 'Username', 'Profile', 'Email', 'Companies', 'Hours Per Week', 'Teams', 'Last Login' ),
-		'data'     => $formatted_data,
-	) );
+	$exporter = new Export_CSV(
+		array(
+			'filename' => 'inactive-contributors',
+			'headers'  => array( 'Username', 'Profile', 'Email', 'Companies', 'Hours Per Week', 'Teams', 'Last Login' ),
+			'data'     => $formatted_data,
+		)
+	);
 
 	$exporter->emit_file();
 }
