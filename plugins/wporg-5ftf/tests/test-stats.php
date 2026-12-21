@@ -193,6 +193,7 @@ class Test_Stats extends WP_UnitTestCase {
 
 		$tenup = self::$pledges['10up'];
 		$kimi  = self::$users['kimi'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
@@ -221,6 +222,7 @@ class Test_Stats extends WP_UnitTestCase {
 
 		$tenup = self::$pledges['10up'];
 		$kimi  = self::$users['kimi'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$before = get_snapshot_data();
