@@ -22,7 +22,7 @@ function init() {
 /**
  * Helper function to render single pledges in My Pledge list.
  */
-function render_single_pledge( $contributor_post, $has_profile_data ) {
+function render_single_pledge( $contributor_post ) {
 	global $post;
 	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentionally overriding so it's available in post blocks.
 	$post = get_post( $contributor_post->post_parent );
@@ -55,7 +55,7 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 						)
 					);
 				} else {
-					echo esc_html_e( 'This organization would like to pledge your time', 'wporg-5ftf' );
+					esc_html_e( 'This organization would like to list you as an affiliated contributor.', 'wporg-5ftf' );
 				}
 				?>
 			</p>
@@ -74,9 +74,6 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 								class="button button-default wp-block-button__link wp-element-button"
 								name="join_organization"
 								value="Join Organization"
-								<?php if ( ! $has_profile_data ) : ?>
-									disabled="disabled"
-								<?php endif; ?>
 							/>
 						</div>
 

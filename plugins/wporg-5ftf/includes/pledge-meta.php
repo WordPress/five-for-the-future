@@ -498,7 +498,14 @@ function maybe_update_single_cached_pledge_data( $new_status, $old_status, WP_Po
 function update_single_cached_pledge_data( $pledge_id ) {
 	$pledge_data = XProfile\get_aggregate_contributor_data_for_pledge( $pledge_id );
 
-	update_post_meta( $pledge_id, META_PREFIX . 'pledge-confirmed-contributors', $pledge_data['contributors'] );
+	/*
+	 * Count every confirmed contributor here, including the ones without hours and teams who aren't counted as
+	 * sponsored. This decides whether the pledge is listed and whether it gets the "no contributors" reminder,
+	 * and a pledge whose contributors are all affiliated still has contributors.
+	 */
+	$confirmed_contributors = Contributor\get_pledge_contributors( $pledge_id, 'publish' );
+
+	update_post_meta( $pledge_id, META_PREFIX . 'pledge-confirmed-contributors', count( $confirmed_contributors ) );
 	update_post_meta( $pledge_id, META_PREFIX . 'pledge-total-hours', $pledge_data['hours'] );
 }
 

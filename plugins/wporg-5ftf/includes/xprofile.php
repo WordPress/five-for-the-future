@@ -227,6 +227,7 @@ function get_aggregate_contributor_data_for_pledge( $pledge_id ) {
 	if ( ! $contributor_posts ) {
 		return array(
 			'contributors' => 0,
+			'affiliated'   => 0,
 			'hours'        => 0,
 			'teams'        => array(),
 		);
@@ -238,37 +239,57 @@ function get_aggregate_contributor_data_for_pledge( $pledge_id ) {
 	$data   = get_xprofile_contribution_data( $user_ids );
 	$splits = get_contributor_hours_splits( $user_ids );
 
-	$initial = array(
-		'contributors' => count( $user_ids ),
+	// Collect each contributor's hours and teams first, so that they can be counted together.
+	$profiles = array();
+
+	foreach ( $data as $item ) {
+		$user_id = absint( $item['user_id'] );
+
+		$profiles[ $user_id ] = $profiles[ $user_id ] ?? array(
+			'hours' => 0,
+			'teams' => array(),
+		);
+
+		switch ( $item['field_id'] ) {
+			case FIELD_IDS['hours_per_week']:
+				$profiles[ $user_id ]['hours'] = absint( $item['value'] );
+				break;
+
+			case FIELD_IDS['team_names']:
+				$profiles[ $user_id ]['teams'] = array_filter( (array) maybe_unserialize( $item['value'] ) );
+				break;
+		}
+	}
+
+	$aggregate_data = array(
+		'contributors' => 0,
+
+		// Everyone who confirmed the pledge, including the contributors who are counted above.
+		'affiliated'   => count( array_unique( $user_ids ) ),
 		'hours'        => 0,
 		'teams'        => array(),
 	);
 
-	$aggregate_data = array_reduce(
-		$data,
-		function ( $carry, $item ) use ( $pledge_id, $splits ) {
-			switch ( $item['field_id'] ) {
-				case FIELD_IDS['hours_per_week']:
-					$hours = absint( $item['value'] );
+	foreach ( $profiles as $user_id => $profile ) {
+		/*
+		 * Contributors can join a pledge without adding hours or teams to their profile. Only count the ones who
+		 * have both, the same as the stats, so that joining on its own doesn't change the numbers.
+		 */
+		if ( ! $profile['hours'] || ! $profile['teams'] ) {
+			continue;
+		}
 
-					// When the contributor splits their total, only the hours they give through this pledge count.
-					if ( isset( $splits[ $item['user_id'] ] ) ) {
-						$hours = min( $hours, absint( $splits[ $item['user_id'] ][ $pledge_id ] ?? 0 ) );
-					}
+		$hours = $profile['hours'];
 
-					$carry['hours'] += $hours;
-					break;
+		// When the contributor splits their total, only the hours they give through this pledge count.
+		if ( isset( $splits[ $user_id ] ) ) {
+			$hours = min( $hours, absint( $splits[ $user_id ][ $pledge_id ] ?? 0 ) );
+		}
 
-				case FIELD_IDS['team_names']:
-					$value          = (array) maybe_unserialize( $item['value'] );
-					$carry['teams'] = array_merge( $carry['teams'], $value );
-					break;
-			}
-
-			return $carry;
-		},
-		$initial
-	);
+		++$aggregate_data['contributors'];
+		$aggregate_data['hours'] += $hours;
+		$aggregate_data['teams']  = array_merge( $aggregate_data['teams'], $profile['teams'] );
+	}
 
 	$aggregate_data['teams'] = array_map(
 		function ( $team ) {

@@ -18,7 +18,8 @@ use WP_User, WP_Post;
  */
 
 $has_contributions = $contributor_pending_posts || $contributor_publish_posts;
-$has_profile_data  = $profile_data['hours_per_week'] && $profile_data['team_names'];
+$missing_hours     = empty( $profile_data['hours_per_week'] );
+$missing_teams     = empty( $profile_data['team_names'] );
 
 $edit_link = sprintf(
 	'<a aria-label="%1$s" href="https://profiles.wordpress.org/me/profile/edit/group/5/">%2$s</a>',
@@ -38,7 +39,7 @@ $edit_link = sprintf(
 			<?php esc_html_e( 'My Pledges', 'wporg-5ftf' ); ?>
 		</h1>
 
-		<?php if ( $has_profile_data ) : ?>
+		<?php if ( ! $missing_hours ) : ?>
 			<p class="my-pledges__dedication">
 				<?php
 				echo wp_kses_data(
@@ -58,20 +59,23 @@ $edit_link = sprintf(
 				?>
 			</p>
 
-		<?php else : ?>
-			<div class="notice notice-warning notice-alt">
-				<p>
-					<?php
-					echo wp_kses_data(
-						sprintf(
-							/* translators: %s: URL of the profile edit screen. */
-							__( 'Please <a href="%s">update your profile</a> with the <strong>number of hours per week</strong> that you contribute, and the <strong>teams</strong> that you contribute to.', 'wporg-5ftf' ),
-							'https://profiles.wordpress.org/me/profile/edit/group/5/'
-						)
-					);
-					?>
-				</p>
-			</div>
+		<?php elseif ( $confirmed_pledge_ids ) : ?>
+			<p class="my-pledges__dedication">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: Number of organizations. */
+						_n(
+							'You’re affiliated with %s organization.',
+							'You’re affiliated with %s organizations.',
+							count( $confirmed_pledge_ids ),
+							'wporg-5ftf'
+						),
+						number_format_i18n( count( $confirmed_pledge_ids ) )
+					)
+				);
+				?>
+			</p>
 
 		<?php endif; ?>
 	</header>
@@ -104,18 +108,22 @@ $edit_link = sprintf(
 			<div class="my-pledges__list is-pending-list">
 				<h2><?php esc_html_e( 'Pending Pledges', 'wporg-5ftf' ); ?></h2>
 
-				<?php if ( ! $has_profile_data ) : ?>
-					<div class="notice notice-error notice-alt">
+				<?php if ( $missing_hours || $missing_teams ) : ?>
+					<?php
+					if ( $missing_hours && $missing_teams ) {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the hours per week and the teams</a> you contribute to on your profile.', 'wporg-5ftf' );
+					} elseif ( $missing_hours ) {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the hours per week</a> you contribute on your profile.', 'wporg-5ftf' );
+					} else {
+						/* translators: %s: URL of the contributor's profile edit screen. */
+						$profile_note = __( 'Optional: <a href="%s">add the teams</a> you contribute to on your profile.', 'wporg-5ftf' );
+					}
+					?>
+					<div class="notice notice-info notice-alt">
 						<p>
-							<?php
-							echo wp_kses_data(
-								sprintf(
-									/* translators: %s: URL of the profile edit screen. */
-									__( 'You need to <a href="%s">update your profile</a> before joining an organization.', 'wporg-5ftf' ),
-									'https://profiles.wordpress.org/me/profile/edit/group/5/'
-								)
-							);
-							?>
+							<?php echo wp_kses_data( sprintf( $profile_note, 'https://profiles.wordpress.org/me/profile/edit/group/5/' ) ); ?>
 						</p>
 					</div>
 				<?php endif; ?>
@@ -136,7 +144,7 @@ $edit_link = sprintf(
 		echo wp_kses_data(
 			sprintf(
 				/* translators: %s: URL of the new pledge form. */
-				__( 'You don’t currently have any sponsorships. If your employer is sponsoring part of your time to contribute to WordPress, please ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
+				__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
 				esc_url( $pledge_url )
 			)
 		);
