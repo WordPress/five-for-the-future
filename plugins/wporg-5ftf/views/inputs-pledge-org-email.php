@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use WP_Post;
 
 /**
@@ -47,13 +48,15 @@ use WP_Post;
 				<span class="dashicons dashicons-warning" aria-hidden="true"></span>
 				<?php esc_html_e( 'Unconfirmed', 'wporg-5ftf' ); ?>
 			</p>
-			<?php submit_button(
+			<?php
+			submit_button(
 				'Resend Confirmation',
 				'secondary',
 				'resend-pledge-confirmation',
 				false,
 				array( 'formaction' => add_query_arg( 'resend-pledge-id', $pledge->ID ) )
-			); ?>
+			);
+			?>
 		<?php endif; ?>
 	<?php endif; ?>
 </div>

@@ -69,7 +69,6 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 		ob_start();
 		imagejpeg( $image );
 		$jpeg = ob_get_clean();
-		imagedestroy( $image );
 
 		/*
 		 * An IIM record, inside an 8BIM IPTC-NAA resource, inside an APP13 segment, spliced in right after
@@ -135,10 +134,12 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 	 */
 	protected function create_pledge( string $status ): WP_Post {
 		return get_post(
-			self::factory()->post->create( array(
-				'post_type'   => Pledge\CPT_ID,
-				'post_status' => $status,
-			) )
+			self::factory()->post->create(
+				array(
+					'post_type'   => Pledge\CPT_ID,
+					'post_status' => $status,
+				)
+			)
 		);
 	}
 
@@ -261,6 +262,51 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A submission is only processed with the nonce the form printed for the visitor, so another site cannot
+	 * create a pledge through a logged-in visitor's browser.
+	 *
+	 * @dataProvider data_new_pledge_submission_needs_the_form_nonce
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeForm\process_form_new
+	 *
+	 * @param string $nonce Where the submitted nonce comes from: 'form', 'other action' or 'none'.
+	 * @param string $code  Expected error code.
+	 *
+	 * @return void
+	 */
+	public function test_new_pledge_submission_needs_the_form_nonce( string $nonce, string $code ): void {
+		// The install's admin, since a new user would shift the IDs Test_Stats hardcodes.
+		wp_set_current_user( 1 );
+
+		preg_match( '/name="_wpnonce" value="([^"]+)"/', PledgeForm\render_form_new(), $field );
+		$nonces = array(
+			'form'         => $field[1],
+			'other action' => wp_create_nonce( 'manage_pledge_1' ),
+			'none'         => '',
+		);
+
+		$_POST['_wpnonce'] = $nonces[ $nonce ];
+
+		$result = PledgeForm\process_form_new();
+
+		$this->assertWPError( $result );
+		$this->assertSame( $code, $result->get_error_code() );
+	}
+
+	/**
+	 * Submitted nonces. The form's own one passes the check and reaches the validation, which refuses the empty
+	 * test submission for its missing contributors.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function data_new_pledge_submission_needs_the_form_nonce(): array {
+		return array(
+			'nonce from the form'   => array( 'form', 'contributor_required' ),
+			'nonce for another use' => array( 'other action', 'invalid_nonce' ),
+			'no nonce'              => array( 'none', 'invalid_nonce' ),
+		);
+	}
+
+	/**
 	 * Mail scanners open links to check them. Opening the confirmation link must leave the token usable, so the
 	 * person who clicks the button afterwards still confirms the pledge.
 	 *
@@ -288,5 +334,49 @@ class Test_Pledge_Form extends WP_UnitTestCase {
 
 		$this->assertSame( 'publish', get_post_status( $pledge->ID ) );
 		$this->assertEmpty( get_post_meta( $pledge->ID, Auth\TOKEN_PREFIX . 'confirm_pledge_email', true ) );
+	}
+
+	/**
+	 * Once the pledge email is confirmed, the message links to the pledge directory, both for a new pledge and
+	 * for a changed email.
+	 *
+	 * @dataProvider data_confirmed_email_links_to_the_directory
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeForm\process_confirmed_email
+	 *
+	 * @param string $tag    Shortcode on the page the confirmation link opens.
+	 * @param string $status Status of the pledge when the email is confirmed.
+	 *
+	 * @return void
+	 */
+	public function test_confirmed_email_links_to_the_directory( string $tag, string $status ): void {
+		$pledge = $this->create_pledge( $status );
+		$url    = Auth\get_authentication_url(
+			$pledge->ID,
+			'confirm_pledge_email',
+			self::factory()->post->create( array( 'post_type' => 'page' ) )
+		);
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Simulates pressing the button on the emailed link.
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $_GET );
+		$_REQUEST                      = $_GET;
+		$_POST['confirm_pledge_email'] = '1';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		$output = PledgeForm\process_confirmed_email( false, $tag );
+
+		$this->assertStringContainsString( 'Thank you for confirming your address!', $output );
+		$this->assertStringContainsString( '<a href="' . home_url( 'pledges' ) . '">the directory</a>', $output );
+	}
+
+	/**
+	 * The two pages a confirmation link opens: the new pledge form, and the Manage Pledge form after the email
+	 * was changed.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function data_confirmed_email_links_to_the_directory(): array {
+		return array(
+			'new pledge'    => array( '5ftf_pledge_form_new', 'draft' ),
+			'changed email' => array( '5ftf_pledge_form_manage', 'pending' ),
+		);
 	}
 }

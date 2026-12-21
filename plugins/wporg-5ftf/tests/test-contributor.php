@@ -15,8 +15,25 @@ defined( 'WPINC' ) || die();
  * @group contributor
  */
 class Test_Contributor extends WP_UnitTestCase {
+	/**
+	 * Fixture users, keyed by username.
+	 *
+	 * @var WP_User[]
+	 */
 	protected static $users;
+
+	/**
+	 * Fixture pages, keyed by slug.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pages;
+
+	/**
+	 * Fixture pledges, keyed by organization.
+	 *
+	 * @var WP_Post[]
+	 */
 	protected static $pledges;
 
 	/**
@@ -60,12 +77,14 @@ class Test_Contributor extends WP_UnitTestCase {
 	 */
 	protected function create_invitation( string $status, int $pledge_id ): WP_Post {
 		return get_post(
-			self::factory()->post->create( array(
-				'post_type'   => Contributor\CPT_ID,
-				'post_status' => $status,
-				'post_parent' => $pledge_id,
-				'post_title'  => self::$users['jane']->user_login,
-			) )
+			self::factory()->post->create(
+				array(
+					'post_type'   => Contributor\CPT_ID,
+					'post_status' => $status,
+					'post_parent' => $pledge_id,
+					'post_title'  => self::$users['jane']->user_login,
+				)
+			)
 		);
 	}
 
@@ -77,15 +96,23 @@ class Test_Contributor extends WP_UnitTestCase {
 	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\can_accept_invitation
 	 */
 	public function test_only_a_pending_invitation_to_a_live_pledge_can_be_accepted(): void {
-		$live_pledge = get_post( self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) ) );
+		$live_pledge = get_post(
+			self::factory()->post->create(
+				array(
+					'post_type'   => Pledge\CPT_ID,
+					'post_status' => 'publish',
+				)
+			)
+		);
 
-		$dead_pledge = get_post( self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => Pledge\DEACTIVE_STATUS,
-		) ) );
+		$dead_pledge = get_post(
+			self::factory()->post->create(
+				array(
+					'post_type'   => Pledge\CPT_ID,
+					'post_status' => Pledge\DEACTIVE_STATUS,
+				)
+			)
+		);
 
 		$this->assertTrue(
 			Contributor\can_accept_invitation( $this->create_invitation( 'pending', $live_pledge->ID ), $live_pledge )
@@ -118,14 +145,18 @@ class Test_Contributor extends WP_UnitTestCase {
 	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\reset_join_link
 	 */
 	public function test_join_link_only_works_for_its_live_pledge(): void {
-		$pledge_id       = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) );
-		$other_pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) );
+		$pledge_id       = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+			)
+		);
+		$other_pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+			)
+		);
 
 		$link = Contributor\get_join_link( $pledge_id );
 		parse_str( (string) wp_parse_url( $link, PHP_URL_QUERY ), $args );
@@ -149,10 +180,12 @@ class Test_Contributor extends WP_UnitTestCase {
 		);
 		$this->assertTrue( Contributor\is_valid_join_key( $pledge_id, $new_args['key'] ) );
 
-		wp_update_post( array(
-			'ID'          => $pledge_id,
-			'post_status' => Pledge\DEACTIVE_STATUS,
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $pledge_id,
+				'post_status' => Pledge\DEACTIVE_STATUS,
+			)
+		);
 
 		$this->assertFalse(
 			Contributor\is_valid_join_key( $pledge_id, $new_args['key'] ),
@@ -166,21 +199,25 @@ class Test_Contributor extends WP_UnitTestCase {
 	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\add_contributor_from_join_link
 	 */
 	public function test_join_link_invites_once_and_respects_removal(): void {
-		$pledge_id = self::factory()->post->create( array(
-			'post_type'   => Pledge\CPT_ID,
-			'post_status' => 'publish',
-		) );
+		$pledge_id = self::factory()->post->create(
+			array(
+				'post_type'   => Pledge\CPT_ID,
+				'post_status' => 'publish',
+			)
+		);
 		$user      = self::$users['jane'];
 
 		parse_str( (string) wp_parse_url( Contributor\get_join_link( $pledge_id ), PHP_URL_QUERY ), $args );
 		$args['join'] = (int) $args['join'];
 
 		$get_invitations = function () use ( $pledge_id ): array {
-			return get_posts( array(
-				'post_type'   => Contributor\CPT_ID,
-				'post_parent' => $pledge_id,
-				'post_status' => array( 'pending', 'publish', 'trash' ),
-			) );
+			return get_posts(
+				array(
+					'post_type'   => Contributor\CPT_ID,
+					'post_parent' => $pledge_id,
+					'post_status' => array( 'pending', 'publish', 'trash' ),
+				)
+			);
 		};
 
 		Contributor\add_contributor_from_join_link( $user, array( 'key' => 'wrong' ) + $args );
@@ -220,14 +257,18 @@ class Test_Contributor extends WP_UnitTestCase {
 		$tenup_jane_id         = $tenup_contributors[ $jane->user_login ];
 		$bluehost_jane_id      = $bluehost_contributors[ $jane->user_login ];
 
-		wp_update_post( array(
-			'ID'          => $tenup_jane_id,
-			'post_status' => 'publish',
-		) );
-		wp_update_post( array(
-			'ID'          => $bluehost_jane_id,
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $tenup_jane_id,
+				'post_status' => 'publish',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $bluehost_jane_id,
+				'post_status' => 'publish',
+			)
+		);
 
 		$bluehost_jane = get_post( $bluehost_jane_id );
 
@@ -284,10 +325,12 @@ class Test_Contributor extends WP_UnitTestCase {
 		$tenup_contributors = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login ) );
 		$tenup_jane_id      = $tenup_contributors[ $jane->user_login ];
 
-		wp_update_post( array(
-			'ID'          => $tenup_jane_id,
-			'post_status' => 'pending',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $tenup_jane_id,
+				'post_status' => 'pending',
+			)
+		);
 
 		$tenup_jane = get_post( $tenup_jane_id );
 
@@ -328,14 +371,18 @@ class Test_Contributor extends WP_UnitTestCase {
 		$tenup_jane_id       = $tenup_contributors[ $jane->user_login ];
 		$tenup_ashish_id     = $tenup_contributors[ $ashish->user_login ];
 
-		wp_update_post( array(
-			'ID'          => $tenup_jane_id,
-			'post_status' => 'publish',
-		) );
-		wp_update_post( array(
-			'ID'          => $tenup_ashish_id,
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $tenup_jane_id,
+				'post_status' => 'publish',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $tenup_ashish_id,
+				'post_status' => 'publish',
+			)
+		);
 
 		$tenup_jane   = get_post( $tenup_jane_id );
 		$tenup_ashish = get_post( $tenup_ashish_id );
@@ -364,6 +411,43 @@ class Test_Contributor extends WP_UnitTestCase {
 		$this->assertCount( 1, $mailer->mock_sent );
 		$this->assertContains( $jane->user_email, $mailer->mock_sent[0]['to'][0] );
 		$this->assertSame( "Removed from $tenup->post_title Five for the Future pledge", $mailer->mock_sent[0]['subject'] );
+	}
+
+	/**
+	 * Empty entries between commas are skipped, so a trailing or doubled comma does not turn into an
+	 * unnamed "not valid" username.
+	 *
+	 * @dataProvider data_parse_contributors_skips_empty_entries
+	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\parse_contributors
+	 *
+	 * @param string $usernames Comma-separated usernames as typed in the form.
+	 */
+	public function test_parse_contributors_skips_empty_entries( string $usernames ): void {
+		$this->assertSame( array( 'jane', 'ashish' ), Contributor\parse_contributors( $usernames ) );
+	}
+
+	/**
+	 * Lists of the two fixture users with empty entries.
+	 */
+	public function data_parse_contributors_skips_empty_entries(): array {
+		return array(
+			'trailing comma' => array( 'jane, ashish,' ),
+			'doubled comma'  => array( 'jane,, ashish' ),
+			'blank entry'    => array( 'jane, , ashish' ),
+			'leading comma'  => array( ', jane, ashish' ),
+		);
+	}
+
+	/**
+	 * A list with only commas asks for a username, instead of listing an empty one as not valid.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\parse_contributors
+	 */
+	public function test_parse_contributors_requires_a_name_when_the_list_is_only_commas(): void {
+		$result = Contributor\parse_contributors( ' , ,' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'contributor_required', $result->get_error_code() );
 	}
 
 	/**
@@ -403,6 +487,78 @@ class Test_Contributor extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<math', $rendered );
 		$this->assertStringNotContainsString( '<', $rendered );
 		$this->assertStringContainsString( '&lt; math', $rendered );
+	}
+
+	/**
+	 * Contributors already on the pledge are refused, whether they confirmed or not, however many of each
+	 * the pledge has.
+	 *
+	 * @dataProvider data_parse_contributors_refuses_existing_contributors
+	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\parse_contributors
+	 *
+	 * @param string[] $confirmed Usernames that have joined the pledge.
+	 * @param string[] $pending   Usernames that have been invited but have not joined yet.
+	 * @param string   $added     Username being added again.
+	 *
+	 * @return void
+	 */
+	public function test_parse_contributors_refuses_existing_contributors( array $confirmed, array $pending, string $added ): void {
+		$pledge_id   = self::$pledges['10up']->ID;
+		$invitations = Contributor\add_pledge_contributors( $pledge_id, array_merge( $confirmed, $pending ) );
+
+		foreach ( $confirmed as $username ) {
+			wp_update_post(
+				array(
+					'ID'          => $invitations[ $username ],
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		$result = Contributor\parse_contributors( $added, $pledge_id );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'duplicate_contributor', $result->get_error_code() );
+		$this->assertStringContainsString( $added, $result->get_error_message() );
+	}
+
+	/**
+	 * Someone who was removed from the pledge can still be added back.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Contributor\parse_contributors
+	 *
+	 * @return void
+	 */
+	public function test_parse_contributors_allows_removed_contributors(): void {
+		$pledge_id   = self::$pledges['10up']->ID;
+		$invitations = Contributor\add_pledge_contributors( $pledge_id, array( 'jane', 'kimi' ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $invitations['jane'],
+				'post_status' => 'publish',
+			)
+		);
+		Contributor\remove_contributor( $invitations['kimi'] );
+
+		$this->assertSame( 'trash', get_post_status( $invitations['kimi'] ) );
+		$this->assertSame( array( 'kimi' ), Contributor\parse_contributors( 'kimi', $pledge_id ) );
+	}
+
+	/**
+	 * Pledges with different mixes of confirmed and pending contributors, and the one being added again.
+	 *
+	 * @return array<string, array{string[], string[], string}>
+	 */
+	public function data_parse_contributors_refuses_existing_contributors(): array {
+		return array(
+			'pending, more confirmed than pending'   => array( array( 'jane', 'ashish' ), array( 'kimi' ), 'kimi' ),
+			'pending, as many confirmed as pending'  => array( array( 'jane' ), array( 'kimi' ), 'kimi' ),
+			'pending, more pending than confirmed'   => array( array( 'jane' ), array( 'ashish', 'kimi' ), 'ashish' ),
+			'pending, no confirmed contributors'     => array( array(), array( 'kimi' ), 'kimi' ),
+			'confirmed, more confirmed than pending' => array( array( 'jane', 'ashish' ), array( 'kimi' ), 'ashish' ),
+			'confirmed, no pending contributors'     => array( array( 'jane' ), array(), 'jane' ),
+		);
 	}
 
 	/**
@@ -503,5 +659,70 @@ class Test_Contributor extends WP_UnitTestCase {
 		$this->assertCount( 1, $mailer->mock_sent );
 		$this->assertStringContainsString( 'If this was the only organization you were affiliated with', $mailer->mock_sent[0]['body'] );
 		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
+	}
+
+	/**
+	 * A pledge whose only confirmed contributor has no hours or teams still has a confirmed contributor in its
+	 * cached data, even though no one on it is counted as sponsored.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\update_single_cached_pledge_data
+	 */
+	public function test_cached_contributor_count_includes_affiliated_contributors(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 0, XProfile\get_aggregate_contributor_data_for_pledge( $pledge->ID )['contributors'] );
+		$this->assertSame( '1', get_post_meta( $pledge->ID, '5ftf_pledge-confirmed-contributors', true ) );
+	}
+
+	/**
+	 * A pledge whose only confirmed contributors are affiliated, without hours or teams, isn't treated as having no
+	 * contributors by the update reminder, so it isn't told it will be deactivated.
+	 *
+	 * Reported by @mayankmajeji in https://github.com/WordPress/five-for-the-future/pull/440.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Pledge\send_update_reminders
+	 */
+	public function test_pledge_with_only_affiliated_contributors_is_not_flagged_inactive(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		wp_update_post(
+			array(
+				'ID'            => $pledge->ID,
+				'post_date'     => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+			)
+		);
+
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		foreach ( $contributor_ids as $contributor_id ) {
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		Pledge\send_update_reminders();
+
+		$this->assertEmpty( get_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date', true ) );
 	}
 }

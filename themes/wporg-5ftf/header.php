@@ -43,10 +43,12 @@ echo do_blocks( '<!-- wp:wporg/global-header /-->' );
 
 						<div id="primary-menu" class="menu">
 							<?php
-							wp_nav_menu( array(
-								'theme_location' => 'primary',
-								'menu_id'        => 'primary-menu',
-							) );
+							wp_nav_menu(
+								array(
+									'theme_location' => 'primary',
+									'menu_id'        => 'primary-menu',
+								)
+							);
 							?>
 						</div>
 					</nav><!-- #site-navigation -->

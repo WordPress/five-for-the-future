@@ -11,7 +11,7 @@ if ( ! have_posts() ) {
 }
 
 $new_pledge_link = get_permalink( get_page_by_path( 'for-organizations' ) );
-$pledge_order    = isset( $_GET['order'] ) ? $_GET['order'] : '';
+$pledge_order    = isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the current sort option.
 
 get_header(); ?>
 
@@ -66,11 +66,13 @@ get_header(); ?>
 
 		?>
 
-	<?php else :
+		<?php
+	else :
 
 		get_template_part( 'template-parts/content', 'none' );
 
-	endif; ?>
+	endif;
+	?>
 
 	</main><!-- #main -->
 

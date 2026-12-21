@@ -17,7 +17,7 @@ add_filter( 'render_block_core/post-excerpt', __NAMESPACE__ . '\inject_excerpt_m
 /**
  * Provide a list of local navigation menus.
  */
-function add_site_navigation_menus( $menus ) {
+function add_site_navigation_menus() {
 	global $wp_query;
 
 	$is_handbook = function_exists( 'wporg_is_handbook' ) && wporg_is_handbook();
@@ -33,8 +33,8 @@ function add_site_navigation_menus( $menus ) {
 		'url'   => '/for-organizations/',
 	);
 	$menu[] = array(
-		'label' => __( 'Handbook', 'wporg-5ftf' ),
-		'url'   => '/handbook/',
+		'label'     => __( 'Handbook', 'wporg-5ftf' ),
+		'url'       => '/handbook/',
 		'className' => $is_handbook ? 'current-menu-item' : '',
 	);
 	$menu[] = array(
@@ -57,9 +57,9 @@ function add_site_navigation_menus( $menus ) {
 	if ( ! is_user_logged_in() ) {
 		global $wp;
 		$redirect_url = home_url( $wp->request );
-		$menu[] = array(
+		$menu[]       = array(
 			'label' => __( 'Log in', 'wporg-5ftf' ),
-			'url' => wp_login_url( $redirect_url ),
+			'url'   => wp_login_url( $redirect_url ),
 		);
 	}
 
@@ -84,12 +84,11 @@ function update_query_total_label( $label, $found_posts ) {
 /**
  * Provide a list of sort options.
  *
- * @param array $options The options for this filter.
  * @return array New list of category options.
  */
-function get_sort_options( $options ) {
+function get_sort_options() {
 	global $wp_query;
-	$sort = isset( $_GET['order'] ) ? $_GET['order'] : '';
+	$sort = isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the current sort option.
 
 	$label = __( 'Sort: Random', 'wporg-5ftf' );
 	switch ( $sort ) {
@@ -124,10 +123,8 @@ function get_sort_options( $options ) {
  *
  * This enables the sort filter to apply to search results, as opposed to
  * clearing the search when selected.
- *
- * @param string $key The key for the current filter.
  */
-function inject_other_filters( $key ) {
+function inject_other_filters() {
 	global $wp_query;
 
 	// Pass through search query.
@@ -148,8 +145,9 @@ function inject_other_filters( $key ) {
  */
 function inject_excerpt_more_link( $block_content, $block, $instance ) {
 	$more_text = sprintf(
+		/* translators: %s: Pledge title. */
 		__( 'Continue reading<span class="screen-reader-text"> %s</span>', 'wporg-5ftf' ),
 		get_the_title( $instance->context['postId'] )
 	);
-	return str_replace( '[MORE]', $more_text,  $block_content );
+	return str_replace( '[MORE]', $more_text, $block_content );
 }

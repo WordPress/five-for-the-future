@@ -11,22 +11,24 @@ use WP_Post, WP_Error;
 
 defined( 'WPINC' ) || die();
 
-const META_PREFIX = FiveForTheFuture\PREFIX . '_';
+const META_PREFIX    = FiveForTheFuture\PREFIX . '_';
+const SAVE_ERROR_KEY = FiveForTheFuture\PREFIX . '_pledge_save_error_';
 
-add_action( 'init',                   __NAMESPACE__ . '\register_pledge_meta' );
-add_action( 'init',                   __NAMESPACE__ . '\schedule_cron_jobs' );
-add_action( 'admin_init',             __NAMESPACE__ . '\add_meta_boxes' );
-add_action( 'save_post',              __NAMESPACE__ . '\save_pledge', 10, 2 );
-add_action( 'admin_enqueue_scripts',  __NAMESPACE__ . '\enqueue_assets' );
-add_action( 'wp_enqueue_scripts',     __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'init', __NAMESPACE__ . '\register_pledge_meta' );
+add_action( 'init', __NAMESPACE__ . '\schedule_cron_jobs' );
+add_action( 'admin_init', __NAMESPACE__ . '\add_meta_boxes' );
+add_action( 'save_post', __NAMESPACE__ . '\save_pledge', 10, 2 );
+add_action( 'admin_notices', __NAMESPACE__ . '\render_save_error' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\enqueue_assets' );
 add_action( 'transition_post_status', __NAMESPACE__ . '\maybe_update_single_cached_pledge_data', 10, 3 );
-add_action( 'update_all_cached_pledge_data', __NAMESPACE__. '\update_all_cached_pledge_data' );
+add_action( 'update_all_cached_pledge_data', __NAMESPACE__ . '\update_all_cached_pledge_data' );
 
 // Both hooks must be used because `updated` doesn't fire if the post meta didn't previously exist.
 add_action( 'updated_postmeta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
-add_action( 'added_post_meta',  __NAMESPACE__ . '\update_generated_meta', 10, 4 );
+add_action( 'added_post_meta', __NAMESPACE__ . '\update_generated_meta', 10, 4 );
 // Email (re-)confirmation is only hooked into updates, otherwise it sends duplicate emails.
-add_action( 'updated_postmeta', __NAMESPACE__ . '\trigger_confirmation_email', 10, 4 );
+add_action( 'updated_postmeta', __NAMESPACE__ . '\trigger_confirmation_email', 10, 3 );
 
 /**
  * Define pledge meta fields and their properties.
@@ -62,7 +64,7 @@ function get_pledge_meta_config( $subset = 'all' ) {
 			'single'            => true,
 			'sanitize_callback' => 'sanitize_email',
 			'show_in_rest'      => false,
-			'context'           => array( 'create' ),
+			'context'           => array( 'create', 'update' ),
 			'php_filter'        => FILTER_VALIDATE_EMAIL,
 		),
 	);
@@ -114,7 +116,8 @@ function get_pledge_meta_config( $subset = 'all' ) {
  */
 function sanitize_description( $insecure ) {
 	$secure = wp_kses_data( $insecure );
-	$secure = wp_unslash( wp_rel_nofollow( $secure ) );
+	// `wp_rel_nofollow()` expects slashed text, but sanitize callbacks get unslashed values.
+	$secure = wp_unslash( wp_rel_nofollow( wp_slash( $secure ) ) );
 
 	return $secure;
 }
@@ -156,11 +159,13 @@ function schedule_cron_jobs() {
  * then it could be permanently out of date.
  */
 function update_all_cached_pledge_data() {
-	$pledges = get_posts( array(
-		'post_type'   => Pledge\CPT_ID,
-		'post_status' => 'publish',
-		'numberposts' => 1000,
-	) );
+	$pledges = get_posts(
+		array(
+			'post_type'   => Pledge\CPT_ID,
+			'post_status' => 'publish',
+			'numberposts' => 1000, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- Every published pledge needs a refresh.
+		)
+	);
 
 	foreach ( $pledges as $pledge ) {
 		update_single_cached_pledge_data( $pledge->ID );
@@ -278,13 +283,22 @@ function save_pledge( $pledge_id, $pledge ) {
 	}
 
 	$submitted_meta = PledgeForm\get_form_submission();
-
-	if ( is_wp_error( has_required_pledge_meta( $submitted_meta, $context ) ) ) {
-		return;
-	}
+	$error          = has_required_pledge_meta( $submitted_meta, $context );
 
 	// The wp-admin screen reaches this without passing through `check_invalid_submission()`.
-	if ( PledgeForm\submission_has_shortcode( $submitted_meta ) ) {
+	if ( ! is_wp_error( $error ) && PledgeForm\submission_has_shortcode( $submitted_meta ) ) {
+		$error = new WP_Error(
+			'shortcode_in_submission',
+			__( 'The organization name and description cannot contain shortcodes. Please remove them and submit again.', 'wporg-5ftf' )
+		);
+	}
+
+	if ( is_wp_error( $error ) ) {
+		// The front end form shows its own errors, but wp-admin would still say "Post updated.".
+		if ( 'update' === $context ) {
+			report_save_error( $error );
+		}
+
 		return;
 	}
 
@@ -297,6 +311,53 @@ function save_pledge( $pledge_id, $pledge ) {
 			get_page_by_path( 'manage-pledge' )->ID
 		);
 	}
+}
+
+/**
+ * Tell the admin why the pledge fields were not saved from the wp-admin edit screen.
+ *
+ * Core redirects with its "Post updated." message either way, so that message is dropped and the reasons are
+ * shown on the next screen instead.
+ *
+ * @param WP_Error $error
+ *
+ * @return void
+ */
+function report_save_error( WP_Error $error ) {
+	set_transient( SAVE_ERROR_KEY . get_current_user_id(), $error->get_error_messages(), MINUTE_IN_SECONDS );
+
+	add_filter(
+		'redirect_post_location',
+		function ( $location ) {
+			return remove_query_arg( 'message', $location );
+		}
+	);
+}
+
+/**
+ * Show the reasons from `report_save_error()` once.
+ *
+ * @return void
+ */
+function render_save_error() {
+	$key      = SAVE_ERROR_KEY . get_current_user_id();
+	$messages = get_transient( $key );
+
+	if ( ! $messages ) {
+		return;
+	}
+
+	delete_transient( $key );
+	?>
+	<div class="notice notice-error">
+		<p><?php esc_html_e( 'The pledge details were not saved:', 'wporg-5ftf' ); ?></p>
+		<ul>
+			<?php foreach ( $messages as $message ) : ?>
+				<li><?php echo wp_kses( $message, array( 'code' => array() ) ); ?></li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
+	<?php
 }
 
 /**
@@ -319,8 +380,9 @@ function save_pledge_meta( $pledge_id, $new_values ) {
 			$meta_key = META_PREFIX . $key;
 
 			// Since the sanitize callback is called during this function, it could still end up
-			// saving an empty value to the database.
-			update_post_meta( $pledge_id, $meta_key, $value );
+			// saving an empty value to the database. The form values come from `filter_input()`, which
+			// doesn't slash them, but `update_post_meta()` unslashes what it's given.
+			update_post_meta( $pledge_id, $meta_key, wp_slash( $value ) );
 		}
 	}
 }
@@ -349,10 +411,12 @@ function update_generated_meta( $meta_id, $object_id, $meta_key, $_meta_value ) 
 	switch ( $meta_key ) {
 		case META_PREFIX . 'org-name':
 			if ( 'updated_postmeta' === current_action() ) {
-				wp_update_post( array(
-					'ID'         => $object_id,
-					'post_title' => $_meta_value,
-				) );
+				wp_update_post(
+					array(
+						'ID'         => $object_id,
+						'post_title' => wp_slash( $_meta_value ),
+					)
+				);
 			}
 			break;
 
@@ -372,11 +436,10 @@ function update_generated_meta( $meta_id, $object_id, $meta_key, $_meta_value ) 
  * @param int    $meta_id
  * @param int    $object_id
  * @param string $meta_key
- * @param mixed  $_meta_value
  *
  * @return void
  */
-function trigger_confirmation_email( $meta_id, $object_id, $meta_key, $_meta_value ) {
+function trigger_confirmation_email( $meta_id, $object_id, $meta_key ) {
 	$post_type = get_post_type( $object_id );
 
 	if ( Pledge\CPT_ID !== $post_type ) {
@@ -388,10 +451,12 @@ function trigger_confirmation_email( $meta_id, $object_id, $meta_key, $_meta_val
 		Email\send_pledge_confirmation_email( $object_id, $landing_page );
 		delete_post_meta( $object_id, META_PREFIX . 'pledge-email-confirmed' );
 		// Flip pledge back to pending.
-		wp_update_post( array(
-			'ID'          => $object_id,
-			'post_status' => 'pending',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $object_id,
+				'post_status' => 'pending',
+			)
+		);
 	}
 }
 
@@ -433,7 +498,14 @@ function maybe_update_single_cached_pledge_data( $new_status, $old_status, WP_Po
 function update_single_cached_pledge_data( $pledge_id ) {
 	$pledge_data = XProfile\get_aggregate_contributor_data_for_pledge( $pledge_id );
 
-	update_post_meta( $pledge_id, META_PREFIX . 'pledge-confirmed-contributors', $pledge_data['contributors'] );
+	/*
+	 * Count every confirmed contributor here, including the ones without hours and teams who aren't counted as
+	 * sponsored. This decides whether the pledge is listed and whether it gets the "no contributors" reminder,
+	 * and a pledge whose contributors are all affiliated still has contributors.
+	 */
+	$confirmed_contributors = Contributor\get_pledge_contributors( $pledge_id, 'publish' );
+
+	update_post_meta( $pledge_id, META_PREFIX . 'pledge-confirmed-contributors', count( $confirmed_contributors ) );
 	update_post_meta( $pledge_id, META_PREFIX . 'pledge-total-hours', $pledge_data['hours'] );
 }
 
@@ -460,6 +532,7 @@ function has_required_pledge_meta( array $submission, $context ) {
 			$error->add(
 				'required_field_empty',
 				sprintf(
+					/* translators: %s: Form field key. */
 					__( 'The <code>%s</code> field does not have a value.', 'wporg-5ftf' ),
 					sanitize_key( $key )
 				)
@@ -468,6 +541,7 @@ function has_required_pledge_meta( array $submission, $context ) {
 			$error->add(
 				'required_field_invalid',
 				sprintf(
+					/* translators: %s: Form field key. */
 					__( 'The <code>%s</code> field has an invalid value.', 'wporg-5ftf' ),
 					sanitize_key( $key )
 				)
@@ -553,8 +627,8 @@ function enqueue_assets() {
 		true
 	);
 
-	$pledge_id   = is_admin() ? get_the_ID() : absint( $_REQUEST['pledge_id'] ?? 0 );
-	$auth_token  = sanitize_text_field( $_REQUEST['auth_token'] ?? '' );
+	$pledge_id   = is_admin() ? get_the_ID() : absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only passed to the script; no state change.
+	$auth_token  = sanitize_text_field( wp_unslash( $_REQUEST['auth_token'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The token is the credential, validated by the server on use.
 	$script_data = array(
 		// The global ajaxurl is not set on the frontend.
 		'ajaxurl'      => admin_url( 'admin-ajax.php', 'relative' ),
@@ -581,8 +655,8 @@ function enqueue_assets() {
 	} else {
 		global $post;
 		if ( is_a( $post, 'WP_Post' ) ) {
-			$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 );
-			$auth_token = sanitize_text_field( $_REQUEST['auth_token'] ?? '' );
+			$pledge_id  = absint( $_REQUEST['pledge_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated with the auth token below.
+			$auth_token = sanitize_text_field( wp_unslash( $_REQUEST['auth_token'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The token is the credential being checked.
 			$can_manage = Auth\can_manage_pledge( $pledge_id, $auth_token );
 			if ( ! is_wp_error( $can_manage ) && has_shortcode( $post->post_content, '5ftf_pledge_form_manage' ) ) {
 				wp_enqueue_script( '5ftf-admin' );

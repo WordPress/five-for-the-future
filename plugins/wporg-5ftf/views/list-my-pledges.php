@@ -1,6 +1,7 @@
 <?php
 
 namespace WordPressDotOrg\FiveForTheFuture\View;
+
 use WordPressDotOrg\FiveForTheFuture;
 use WP_User, WP_Post;
 
@@ -40,32 +41,40 @@ $edit_link = sprintf(
 
 		<?php if ( ! $missing_hours ) : ?>
 			<p class="my-pledges__dedication">
-				<?php echo wp_kses_data( sprintf(
+				<?php
+				echo wp_kses_data(
+					sprintf(
 					/* translators: %1$s is the number of hours, %2$s is the number of organizations, and %3$s is an edit link. */
-					_n(
-						'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
-						'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+						_n(
+							'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organization.',
+							'Pledged <strong>%1$s hours a week</strong> %3$s across %2$s organizations.',
+							count( $confirmed_pledge_ids ),
+							'wporg-5ftf'
+						),
+						$profile_data['hours_per_week'],
 						count( $confirmed_pledge_ids ),
-						'wporg-5ftf'
-					),
-					$profile_data['hours_per_week'],
-					count( $confirmed_pledge_ids ),
-					$edit_link
-				) ); ?>
+						$edit_link
+					)
+				);
+				?>
 			</p>
 
 		<?php elseif ( $confirmed_pledge_ids ) : ?>
 			<p class="my-pledges__dedication">
-				<?php echo esc_html( sprintf(
-					/* translators: %s is the number of organizations. */
-					_n(
-						'You’re affiliated with %s organization.',
-						'You’re affiliated with %s organizations.',
-						count( $confirmed_pledge_ids ),
-						'wporg-5ftf'
-					),
-					number_format_i18n( count( $confirmed_pledge_ids ) )
-				) ); ?>
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: Number of organizations. */
+						_n(
+							'You’re affiliated with %s organization.',
+							'You’re affiliated with %s organizations.',
+							count( $confirmed_pledge_ids ),
+							'wporg-5ftf'
+						),
+						number_format_i18n( count( $confirmed_pledge_ids ) )
+					)
+				);
+				?>
 			</p>
 
 		<?php endif; ?>
@@ -131,10 +140,15 @@ $edit_link = sprintf(
 
 	<?php else : ?>
 
-		<?php echo wp_kses_data( sprintf(
-			__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
-			esc_url( $pledge_url )
-		) ); ?>
+		<?php
+		echo wp_kses_data(
+			sprintf(
+				/* translators: %s: URL of the new pledge form. */
+				__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
+				esc_url( $pledge_url )
+			)
+		);
+		?>
 
 		<?php // todo add some resources here about how they can convince their boss to sponsor some of their time? ?>
 
@@ -154,10 +168,15 @@ $edit_link = sprintf(
 
 	<div class="notice notice-error notice-alt">
 		<p>
-			<?php echo wp_kses_data( sprintf(
-				__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
-				esc_url( $login_url )
-			) ); ?>
+			<?php
+			echo wp_kses_data(
+				sprintf(
+					/* translators: %s: URL of the login page. */
+					__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
+					esc_url( $login_url )
+				)
+			);
+			?>
 		</p>
 	</div>
 

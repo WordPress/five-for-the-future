@@ -9,10 +9,14 @@ use function WordPressdotorg\Theme\FiveForTheFuture_2024\My_Pledge_List\{render_
 use const WordPressDotOrg\FiveForTheFuture\Contributor\CPT_ID as CONTRIBUTOR_POST_TYPE;
 
 if ( ! is_user_logged_in() ) {
-	render_notice( 'warning', sprintf(
-		__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
-		esc_url( wp_login_url( add_query_arg( Contributor\get_join_link_args(), get_permalink() ) ) )
-	) );
+	render_notice(
+		'warning',
+		sprintf(
+			/* translators: %s: URL of the login page. */
+			__( 'Please <a href="%s">log in to your WordPress.org account</a> in order to view your pledges.', 'wporg-5ftf' ),
+			esc_url( wp_login_url( add_query_arg( Contributor\get_join_link_args(), get_permalink() ) ) )
+		)
+	);
 	return;
 }
 
@@ -23,19 +27,23 @@ $success_message = Contributor\process_my_pledges_form();
 
 Contributor\add_contributor_from_join_link( $user, Contributor\get_join_link_args() );
 
-$contributor_pending_posts = get_posts( array(
-	'title'       => $user->user_login,
-	'post_type'   => CONTRIBUTOR_POST_TYPE,
-	'post_status' => array( 'pending' ),
-	'numberposts' => 100,
-) );
+$contributor_pending_posts = get_posts(
+	array(
+		'title'       => $user->user_login,
+		'post_type'   => CONTRIBUTOR_POST_TYPE,
+		'post_status' => array( 'pending' ),
+		'numberposts' => 100,
+	)
+);
 
-$contributor_publish_posts = get_posts( array(
-	'title'       => $user->user_login,
-	'post_type'   => CONTRIBUTOR_POST_TYPE,
-	'post_status' => array( 'publish' ),
-	'numberposts' => 100,
-) );
+$contributor_publish_posts = get_posts(
+	array(
+		'title'       => $user->user_login,
+		'post_type'   => CONTRIBUTOR_POST_TYPE,
+		'post_status' => array( 'publish' ),
+		'numberposts' => 100,
+	)
+);
 
 $has_contributions = $contributor_pending_posts || $contributor_publish_posts;
 $missing_hours     = empty( $profile_data['hours_per_week'] );
@@ -103,10 +111,13 @@ $missing_teams     = empty( $profile_data['team_names'] );
 
 		<p>
 			<?php
-			echo wp_kses_data( sprintf(
-				__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
-				esc_url( $pledge_url )
-			) );
+			echo wp_kses_data(
+				sprintf(
+					/* translators: %s: URL of the new pledge form. */
+					__( 'You aren’t affiliated with any organizations yet. If your employer supports your contributions to WordPress, ask them to <a href="%s">submit a pledge</a> and list you as a contributor.', 'wporg-5ftf' ),
+					esc_url( $pledge_url )
+				)
+			);
 			?>
 		</p>
 
