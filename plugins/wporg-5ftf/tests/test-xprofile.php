@@ -185,6 +185,7 @@ class Test_XProfile extends WP_UnitTestCase {
 
 		$tenup = self::$pledges['10up'];
 		$kimi  = self::$users['kimi'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$this->add_confirmed_contributors( $tenup, array( self::$users['jane'], self::$users['ashish'], $kimi ) );
@@ -209,6 +210,7 @@ class Test_XProfile extends WP_UnitTestCase {
 		$caleb  = self::$users['caleb'];
 
 		// Andrea only has teams, and Caleb only has hours.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete(
 			'bpmain_bp_xprofile_data',
 			array(
@@ -216,6 +218,7 @@ class Test_XProfile extends WP_UnitTestCase {
 				'field_id' => XProfile\FIELD_IDS['hours_per_week'],
 			)
 		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete(
 			'bpmain_bp_xprofile_data',
 			array(

@@ -673,6 +673,7 @@ class Test_Contributor extends WP_UnitTestCase {
 		$pledge = self::$pledges['10up'];
 		$kimi   = self::$users['kimi'];
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
@@ -709,6 +710,7 @@ class Test_Contributor extends WP_UnitTestCase {
 			)
 		);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
