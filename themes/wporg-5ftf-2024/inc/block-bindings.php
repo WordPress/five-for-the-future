@@ -75,7 +75,7 @@ function get_meta_binding_value( $args, $block ) {
 			return $details;
 		case 'org-contribution-short-details':
 			$contribution_data = XProfile\get_aggregate_contributor_data_for_pledge( $block->context['postId'] );
-			return sprintf(
+			$details           = sprintf(
 				/* translators: 1: Number of contributors. 2: Number of hours. */
 				_n(
 					'sponsors %1$s contributor for %2$s hours per week.',
@@ -86,6 +86,17 @@ function get_meta_binding_value( $args, $block ) {
 				number_format_i18n( absint( $contribution_data['contributors'] ) ),
 				number_format_i18n( absint( $contribution_data['hours'] ) )
 			);
+
+			// Same as the full details, so that a pledge with only affiliated contributors doesn't look empty.
+			if ( $contribution_data['affiliated'] > $contribution_data['contributors'] ) {
+				$details .= ' ' . sprintf(
+					/* translators: %s: Number of contributors. */
+					_n( '%s contributor is affiliated in total.', '%s contributors are affiliated in total.', $contribution_data['affiliated'], 'wporg-5ftf' ),
+					number_format_i18n( $contribution_data['affiliated'] )
+				);
+			}
+
+			return $details;
 		case 'user-contribution-details':
 			if ( ! is_user_logged_in() ) {
 				return '';
