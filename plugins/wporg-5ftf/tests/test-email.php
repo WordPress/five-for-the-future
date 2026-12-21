@@ -132,8 +132,8 @@ class Test_Email extends WP_UnitTestCase {
 		return array(
 			'contributor confirmation' => array(
 				'contributor confirmation',
-				'Confirm your Smith & Co sponsorship',
-				"If Smith & Co isn't sponsoring your contributions",
+				'Confirm your Smith & Co affiliation',
+				"If you aren't affiliated with Smith & Co",
 			),
 			'contributor removed'      => array(
 				'contributor removed',

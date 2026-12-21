@@ -1,6 +1,6 @@
 <?php
 
-use WordPressDotOrg\FiveForTheFuture\{ Contributor, Pledge, XProfile };
+use WordPressDotOrg\FiveForTheFuture\{ Contributor, Email, Pledge, XProfile };
 use WordPressDotOrg\FiveForTheFuture\Tests\Helpers as TestHelpers;
 
 defined( 'WPINC' ) || die();
@@ -620,5 +620,111 @@ class Test_Contributor extends WP_UnitTestCase {
 		$expected = array( 'inactive + due for email' );
 		$actual   = Contributor\prune_unnotifiable_users( $contributors );
 		$this->assertSame( $expected, array_keys( $actual ) );
+	}
+
+	/**
+	 * The invitation asks the contributor to confirm an affiliation, and only suggests adding hours and teams,
+	 * because they can join without them.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Email\send_contributor_confirmation_emails
+	 */
+	public function test_confirmation_email_asks_to_confirm_an_affiliation(): void {
+		$mailer = tests_retrieve_phpmailer_instance();
+		$tenup  = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
+		Email\send_contributor_confirmation_emails( $tenup->ID );
+
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertSame( "Confirm your $tenup->post_title affiliation", $mailer->mock_sent[0]['subject'] );
+		$this->assertStringContainsString( 'To confirm your affiliation', $mailer->mock_sent[0]['body'] );
+		$this->assertStringContainsString( "If you'd like, you can also add the number of hours", $mailer->mock_sent[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
+	}
+
+	/**
+	 * The removal email talks about the affiliation, not a sponsorship.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Email\send_contributor_removed_email
+	 */
+	public function test_removed_email_talks_about_the_affiliation(): void {
+		$mailer          = tests_retrieve_phpmailer_instance();
+		$tenup           = self::$pledges['10up'];
+		$jane            = self::$users['jane'];
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $jane->user_login ) );
+
+		Email\send_contributor_removed_email( $tenup->ID, get_post( $contributor_ids[ $jane->user_login ] ) );
+
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertStringContainsString( 'If this was the only organization you were affiliated with', $mailer->mock_sent[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
+	}
+
+	/**
+	 * A pledge whose only confirmed contributor has no hours or teams still has a confirmed contributor in its
+	 * cached data, even though no one on it is counted as sponsored.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\update_single_cached_pledge_data
+	 */
+	public function test_cached_contributor_count_includes_affiliated_contributors(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 0, XProfile\get_aggregate_contributor_data_for_pledge( $pledge->ID )['contributors'] );
+		$this->assertSame( '1', get_post_meta( $pledge->ID, '5ftf_pledge-confirmed-contributors', true ) );
+	}
+
+	/**
+	 * A pledge whose only confirmed contributors are affiliated, without hours or teams, isn't treated as having no
+	 * contributors by the update reminder, so it isn't told it will be deactivated.
+	 *
+	 * Reported by @mayankmajeji in https://github.com/WordPress/five-for-the-future/pull/440.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Pledge\send_update_reminders
+	 */
+	public function test_pledge_with_only_affiliated_contributors_is_not_flagged_inactive(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		wp_update_post(
+			array(
+				'ID'            => $pledge->ID,
+				'post_date'     => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		foreach ( $contributor_ids as $contributor_id ) {
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		Pledge\send_update_reminders();
+
+		$this->assertEmpty( get_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date', true ) );
 	}
 }

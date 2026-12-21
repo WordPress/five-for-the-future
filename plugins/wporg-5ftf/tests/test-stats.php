@@ -182,6 +182,60 @@ class Test_Stats extends WP_UnitTestCase {
 	}
 
 	/**
+	 * When the only confirmed contributor has no hours or teams, no one is counted as company-sponsored, and the
+	 * activity percentage is 0 instead of dividing by 0.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
+	 */
+	public function test_get_snapshot_without_company_sponsored_contributors(): void {
+		global $wpdb;
+
+		$tenup = self::$pledges['10up'];
+		$kimi  = self::$users['kimi'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
+
+		$actual = get_snapshot_data();
+
+		$this->assertSame( 0, $actual['company_sponsored_contributors'] );
+		$this->assertSame( 0.0, $actual['company_sponsored_contributor_activity'] );
+	}
+
+	/**
+	 * A contributor who joins a pledge without hours or teams on their profile doesn't change the stats.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
+	 */
+	public function test_joining_without_hours_or_teams_does_not_change_stats(): void {
+		global $wpdb;
+
+		$tenup = self::$pledges['10up'];
+		$kimi  = self::$users['kimi'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes test profile data.
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$before = get_snapshot_data();
+
+		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( $before, get_snapshot_data() );
+	}
+
+	/**
 	 * A group without contributors has no activity, instead of the snapshot failing on a division by zero.
 	 *
 	 * @covers WordPressDotOrg\FiveForTheFuture\Stats\get_snapshot_data
