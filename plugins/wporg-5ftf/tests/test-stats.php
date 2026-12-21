@@ -195,10 +195,12 @@ class Test_Stats extends WP_UnitTestCase {
 		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
 
 		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
-		wp_update_post( array(
-			'ID'          => $contributor_ids[ $kimi->user_login ],
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
 
 		$actual = get_snapshot_data();
 
@@ -221,10 +223,12 @@ class Test_Stats extends WP_UnitTestCase {
 		$before = get_snapshot_data();
 
 		$contributor_ids = Contributor\add_pledge_contributors( $tenup->ID, array( $kimi->user_login ) );
-		wp_update_post( array(
-			'ID'          => $contributor_ids[ $kimi->user_login ],
-			'post_status' => 'publish',
-		) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
 
 		$this->assertSame( $before, get_snapshot_data() );
 	}

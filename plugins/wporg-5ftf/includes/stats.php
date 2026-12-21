@@ -169,10 +169,12 @@ function get_snapshot_data() {
 	 * Contributors can join a pledge without adding hours and teams to their profile. Only count the ones who
 	 * have, the same as self-sponsored contributors, so that joining on its own doesn't change the stats.
 	 */
-	$counted_company_contributors = count( array_intersect(
-		$company_contributor_user_ids,
-		array_map( 'absint', wp_list_pluck( $all_contributor_profiles, 'user_id' ) )
-	) );
+	$counted_company_contributors = count(
+		array_intersect(
+			$company_contributor_user_ids,
+			array_map( 'absint', wp_list_pluck( $all_contributor_profiles, 'user_id' ) )
+		)
+	);
 
 	$snapshot_data['company_sponsored_contributors'] = $counted_company_contributors;
 	$snapshot_data['self_sponsored_contributors']    = count( $all_contributor_profiles ) - $counted_company_contributors;

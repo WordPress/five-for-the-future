@@ -209,14 +209,20 @@ class Test_XProfile extends WP_UnitTestCase {
 		$caleb  = self::$users['caleb'];
 
 		// Andrea only has teams, and Caleb only has hours.
-		$wpdb->delete( 'bpmain_bp_xprofile_data', array(
-			'user_id'  => $andrea->ID,
-			'field_id' => XProfile\FIELD_IDS['hours_per_week'],
-		) );
-		$wpdb->delete( 'bpmain_bp_xprofile_data', array(
-			'user_id'  => $caleb->ID,
-			'field_id' => XProfile\FIELD_IDS['team_names'],
-		) );
+		$wpdb->delete(
+			'bpmain_bp_xprofile_data',
+			array(
+				'user_id'  => $andrea->ID,
+				'field_id' => XProfile\FIELD_IDS['hours_per_week'],
+			)
+		);
+		$wpdb->delete(
+			'bpmain_bp_xprofile_data',
+			array(
+				'user_id'  => $caleb->ID,
+				'field_id' => XProfile\FIELD_IDS['team_names'],
+			)
+		);
 
 		$this->add_confirmed_contributors( $tenup, array( self::$users['jane'], $andrea, $caleb ) );
 

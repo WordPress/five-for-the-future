@@ -660,4 +660,69 @@ class Test_Contributor extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'If this was the only organization you were affiliated with', $mailer->mock_sent[0]['body'] );
 		$this->assertStringNotContainsStringIgnoringCase( 'sponsor', $mailer->mock_sent[0]['body'] );
 	}
+
+	/**
+	 * A pledge whose only confirmed contributor has no hours or teams still has a confirmed contributor in its
+	 * cached data, even though no one on it is counted as sponsored.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\PledgeMeta\update_single_cached_pledge_data
+	 */
+	public function test_cached_contributor_count_includes_affiliated_contributors(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		wp_update_post(
+			array(
+				'ID'          => $contributor_ids[ $kimi->user_login ],
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 0, XProfile\get_aggregate_contributor_data_for_pledge( $pledge->ID )['contributors'] );
+		$this->assertSame( '1', get_post_meta( $pledge->ID, '5ftf_pledge-confirmed-contributors', true ) );
+	}
+
+	/**
+	 * A pledge whose only confirmed contributors are affiliated, without hours or teams, isn't treated as having no
+	 * contributors by the update reminder, so it isn't told it will be deactivated.
+	 *
+	 * Reported by @mayankmajeji in https://github.com/WordPress/five-for-the-future/pull/440.
+	 *
+	 * @covers WordPressDotOrg\FiveForTheFuture\Pledge\send_update_reminders
+	 */
+	public function test_pledge_with_only_affiliated_contributors_is_not_flagged_inactive(): void {
+		global $wpdb;
+
+		$pledge = self::$pledges['10up'];
+		$kimi   = self::$users['kimi'];
+
+		wp_update_post(
+			array(
+				'ID'            => $pledge->ID,
+				'post_date'     => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) ),
+			)
+		);
+
+		$wpdb->delete( 'bpmain_bp_xprofile_data', array( 'user_id' => $kimi->ID ) );
+
+		$contributor_ids = Contributor\add_pledge_contributors( $pledge->ID, array( $kimi->user_login ) );
+		foreach ( $contributor_ids as $contributor_id ) {
+			wp_update_post(
+				array(
+					'ID'          => $contributor_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		Pledge\send_update_reminders();
+
+		$this->assertEmpty( get_post_meta( $pledge->ID, '5ftf_inactive_deactivate_date', true ) );
+	}
 }
