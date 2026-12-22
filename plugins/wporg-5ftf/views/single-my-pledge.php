@@ -54,7 +54,7 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 					type="submit"
 					class="button button-default"
 					name="join_organization"
-					value="Join Organization"
+					value="<?php esc_attr_e( 'Join Organization', 'wporg-5ftf' ); ?>"
 					<?php if ( ! $has_profile_data ) : ?>
 						disabled="disabled"
 					<?php endif; ?>
@@ -64,7 +64,7 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 					type="submit"
 					class="button button-danger button-link"
 					name="decline_invitation"
-					value="Decline Invitation"
+					value="<?php esc_attr_e( 'Decline Invitation', 'wporg-5ftf' ); ?>"
 				/>
 
 			<?php elseif ( 'publish' === $contributor_post->post_status ) : ?>
@@ -74,7 +74,7 @@ namespace WordPressDotOrg\FiveForTheFuture\View;
 					type="submit"
 					class="button button-danger"
 					name="leave_organization"
-					value="Leave Organization"
+					value="<?php esc_attr_e( 'Leave Organization', 'wporg-5ftf' ); ?>"
 				/>
 
 			<?php endif; ?>
