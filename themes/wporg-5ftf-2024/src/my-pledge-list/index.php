@@ -73,7 +73,7 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 								type="submit"
 								class="button button-default wp-block-button__link wp-element-button"
 								name="join_organization"
-								value="Join Organization"
+								value="<?php esc_attr_e( 'Join Organization', 'wporg-5ftf' ); ?>"
 								<?php if ( ! $has_profile_data ) : ?>
 									disabled="disabled"
 								<?php endif; ?>
@@ -85,7 +85,7 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 								type="submit"
 								class="button button-danger button-link wp-block-button__link wp-element-button"
 								name="decline_invitation"
-								value="Decline Invitation"
+								value="<?php esc_attr_e( 'Decline Invitation', 'wporg-5ftf' ); ?>"
 							/>
 						</div>
 
@@ -97,7 +97,7 @@ function render_single_pledge( $contributor_post, $has_profile_data ) {
 								type="submit"
 								class="button button-danger wp-block-button__link wp-element-button"
 								name="leave_organization"
-								value="Leave Organization"
+								value="<?php esc_attr_e( 'Leave Organization', 'wporg-5ftf' ); ?>"
 							/>
 						</div>
 
