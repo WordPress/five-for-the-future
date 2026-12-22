@@ -138,7 +138,17 @@ function send_manage_email_handler() {
 	$email       = strtolower( filter_input( INPUT_POST, 'email', FILTER_VALIDATE_EMAIL ) );
 	$valid_email = strtolower( get_post( $pledge_id )->{ META_PREFIX . 'org-pledge-email' } ?? '' );
 
-	if ( $valid_email && $valid_email === $email ) {
+	// Each link replaces the previous one, so without a limit, anyone who knows the address could flood it
+	// and keep breaking the link the admin is using. Same 15 minutes as the resend of a confirmation link.
+	$throttle_key = 'ftf_manage_link_' . $pledge_id;
+
+	if ( $valid_email && $valid_email === $email && get_transient( $throttle_key ) ) {
+		$result = array(
+			'success' => false,
+			'message' => __( 'We emailed you a link to update this pledge a few minutes ago. Please check your inbox, or try again in 15 minutes.', 'wporg-5ftf' ),
+		);
+	} elseif ( $valid_email && $valid_email === $email ) {
+		set_transient( $throttle_key, 1, 15 * MINUTE_IN_SECONDS );
 		$message_sent = Email\send_manage_pledge_link( $pledge_id );
 
 		if ( $message_sent ) {
@@ -147,6 +157,8 @@ function send_manage_email_handler() {
 				'message' => __( 'Thanks! We’ve emailed you a link you can open in order to update your pledge.', 'wporg-5ftf' ),
 			);
 		} else {
+			// Nothing reached the admin, so they can try again right away.
+			delete_transient( $throttle_key );
 			$result = array(
 				'success' => false,
 				'message' => __( 'There was an error while trying to send the email.', 'wporg-5ftf' ),
