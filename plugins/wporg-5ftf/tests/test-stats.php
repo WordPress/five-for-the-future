@@ -99,10 +99,11 @@ class Test_Stats extends WP_UnitTestCase {
 				'Training Team'  => 1,
 			),
 
+			// IDs of the fixture users, which depend on the users other test files created first.
 			'inactive_contributor_ids'               => array(
-				0 => 9,
-				1 => 11,
-				2 => 13,
+				self::$users['jane']->ID,
+				self::$users['kimi']->ID,
+				self::$users['caleb']->ID,
 			),
 
 			'companies'                              => 2,
