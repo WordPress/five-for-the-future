@@ -5,7 +5,7 @@
 
 namespace WordPressDotOrg\FiveForTheFuture\Endpoints;
 
-use WordPressDotOrg\FiveForTheFuture\{ Auth, Contributor, Email };
+use WordPressDotOrg\FiveForTheFuture\{ Auth, Contributor, Email, Pledge };
 use const WordPressDotOrg\FiveForTheFuture\PledgeMeta\META_PREFIX;
 
 add_action( 'wp_ajax_manage-contributors', __NAMESPACE__ . '\manage_contributors_handler' );
@@ -28,7 +28,8 @@ function manage_contributors_handler() {
 	$authenticated  = Auth\can_manage_pledge( $pledge_id, $token );
 	$pledge         = get_post( $pledge_id );
 
-	if ( is_wp_error( $authenticated ) ) {
+	// A removed pledge can't be managed anymore, even with a manage link that is still valid.
+	if ( is_wp_error( $authenticated ) || ! Pledge\is_active_pledge( $pledge_id ) ) {
 		wp_send_json(
 			array(
 				'success' => false,
